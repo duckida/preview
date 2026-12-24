@@ -128,21 +128,24 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 
 	// ai passes, in parallel: llm maps the tree → manifest; jev classifies the
 	// project type. both return null when unconfigured/failing — regexes remain.
-	const [manifest, subtype] = await Promise.all([
+	const [manifest, subtypeRaw] = await Promise.all([
 		inferManifest(snapshot),
 		jevSubtype(buildSubtypeState(snapshot))
 	]);
+	let subtype = subtypeRaw;
 	const llmTag = (fromLlm: boolean) =>
 		fromLlm && manifest ? RS.mappedByLlm({ model: manifest.model }) : undefined;
 
 	if (subtype) {
 		input.onLog?.(`jev subtype → ${subtype.subtype} @${subtype.confidence.toFixed(2)} (${subtype.model})`);
+		const confident = subtype.confidence >= 0.5 && subtype.subtype !== 'other';
 		const looksHardware = subtype.subtype.startsWith('hardware-');
-		if (subtype.subtype !== 'other' && type === 'hardware' !== looksHardware) {
+		if (confident && type === 'hardware' !== looksHardware) {
 			out.push(
 				result('type_mismatch', 'repo', 'note', undefined, `jev thinks: ${SUBTYPE_LABELS[subtype.subtype]}`)
 			);
 		}
+		if (!confident) subtype = null; // too unsure to drive subtype checks
 	} else {
 		input.onLog?.('jev subtype → skipped (no backend configured)');
 	}
@@ -425,7 +428,7 @@ function buildSubtypeState(snapshot: RepoSnapshot): Record<string, unknown> {
 	const topLevel = [...new Set(paths.map((p) => p.split('/')[0]))].slice(0, 40);
 	const counts = new Map<string, number>();
 	for (const p of paths) {
-		const m = /\.([a-z0-9]{1,8})$/i.exec(p);
+		const m = /\.([a-z0-9_]{1,12})$/i.exec(p);
 		if (m) {
 			const ext = m[1].toLowerCase();
 			counts.set(ext, (counts.get(ext) ?? 0) + 1);
@@ -438,7 +441,24 @@ function buildSubtypeState(snapshot: RepoSnapshot): Record<string, unknown> {
 	const NOTABLE =
 		/kicad|gerber|\.stl|\.step|\.stp|\.f3d|\.fzz|\.sch$|bom|parts|components|journal|manifest\.json|platformio|esphome|\.ino|package\.json|Cargo\.toml|requirements\.txt|pyproject\.toml|Gemfile|pom\.xml|build\.gradle|pubspec\.yaml|\.xcodeproj|wrangler\.toml|tauri\.conf|electron|smali|bin\//i;
 	const notable = paths.filter((p) => NOTABLE.test(p)).slice(0, 30);
-	return { repo: snapshot.label, totalFiles: paths.length, topLevel, extensions, notable };
+	// facts we already know — jev judges better with them than from raw shape alone
+	const signals = {
+		kicadProjectFiles: paths.filter((p) => /\.kicad_(pcb|sch|pro)$/i.test(p)).length,
+		otherPcbSourceFiles: paths.filter((p) => /\.(brd|pcbdoc|epro|PrjPcb|fzz)$/i.test(p)).length,
+		gerberExports: paths.filter((p) => /\.(gbr|gtl|gbl|gts|gbs)$/i.test(p)).length,
+		stlMeshes: paths.filter((p) => /\.(stl|3mf)$/i.test(p)).length,
+		stepOrF3d: paths.filter((p) => /\.(step|stp|f3d|fcstd)$/i.test(p)).length,
+		firmwareLike: paths.filter((p) =>
+			/\.(ino|uf2)$|platformio\.ini$|esphome[^/]*\.ya?ml$|(^|\/)(firmware|fw|src)\/[^/]*\.(c|cpp|h|hpp)$|main\.(py|c|cpp)$/i.test(p)
+		).length,
+		webDeployConfig: paths.filter((p) => /^(vercel\.json|netlify\.toml|wrangler\.toml|Dockerfile|fly\.toml)$/i.test(p)).length,
+		browserExtManifest: paths.filter((p) => /manifest\.json$/i.test(p)).length,
+		cliBinFiles: paths.filter((p) => /^bin\//.test(p)).length,
+		packageManifests: paths.filter((p) =>
+			/^package\.json$|Cargo\.toml$|requirements\.txt$|pyproject\.toml$|pubspec\.yaml$|build\.gradle(kts)?$/i.test(p)
+		).length
+	};
+	return { repo: snapshot.label, totalFiles: paths.length, topLevel, extensions, notable, signals };
 }
 
 /** github-only (cheap): does any recent release carry installable binaries? */

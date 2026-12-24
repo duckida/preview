@@ -146,10 +146,12 @@ export const SUBTYPE_LABELS: Record<SubtypeId, string> = {
 };
 
 const SUBTYPE_INSTRUCTIONS: Record<SubtypeId, string> = {
-	'hardware-pcb': 'physical electronics WITH a pcb: .kicad_pcb/.brd/gerber/fab files, pcb project',
+	'hardware-pcb':
+		'physical electronics with a designed pcb: kicad (.kicad_pcb/.kicad_sch), easyeda (.epro), eagle (.sch/.brd), altium (.pcbdoc) — or at minimum gerber fabrication exports (.gbr/.gtl/.drl)',
 	'hardware-handwired':
-		'physical electronics built by hand-wiring components (firmware + wiring photos/diagrams, no pcb files)',
-	'hardware-3d-print': 'physical project centered on 3d-printed/cad parts (.stl/.step/.3mf), little or no electronics',
+		'physical electronics built by hand-wiring components (firmware + wiring photos/diagrams, no pcb layout files)',
+	'hardware-3d-print':
+		'physical project centered on 3d-printed/cad parts — meshes (.stl/.3mf) dominate and there is no pcb layout and little or no electronics',
 	'web-app': 'website or web app (svelte/react/html+js, deployed urls, vercel/netlify configs)',
 	'desktop-app': 'installable desktop program (electron/tauri/native builds, .exe/.dmg/appimage targets)',
 	'cli-tool': 'command-line tool run from a terminal (bin entries, cobra/clap/commander, man pages)',
