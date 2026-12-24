@@ -1,0 +1,9 @@
+node_modules
+/build
+/.svelte-kit
+/package-lock.json.bak
+.env
+.env.*
+!.env.example
+.vercel
+.DS_Store

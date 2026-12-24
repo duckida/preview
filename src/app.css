@@ -1,0 +1,442 @@
+/* preview — hand-drawn design system (excalidraw-ish, report-dashboard layout) */
+
+:root {
+	--ink: #1e1e1e;
+	--ink-soft: #55534f;
+	--paper: #fffdf8;
+	--blue: #d0ebff;
+	--blue-strong: #74c0fc;
+	--yellow: #fff3bf;
+	--yellow-strong: #fcc419;
+	--green: #b2f2bb;
+	--green-strong: #2b8a3e;
+	--red: #ffc9c9;
+	--red-strong: #c92a2a;
+	--orange: #ffe8cc;
+	--grey: #f1f3f5;
+	--radius-sketch: 255px 15px 225px 15px / 15px 225px 15px 255px;
+	--radius-sketch-2: 15px 255px 15px 225px / 225px 15px 255px 15px;
+	--radius-sketch-3: 20px 265px 20px 235px / 235px 20px 265px 20px;
+	--border: 2px solid var(--ink);
+	--font: 'Shantell Sans', 'Comic Sans MS', cursive;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+	background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M0 39.5h40M39.5 0v40' stroke='%23f0ede4' stroke-width='1'/%3E%3C/svg%3E");
+	color: var(--ink);
+	font-family: var(--font);
+	font-size: 17px;
+	line-height: 1.45;
+}
+
+a {
+	color: var(--ink);
+	text-decoration: underline;
+	text-decoration-style: wavy;
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+	font-weight: 700;
+	margin: 0;
+}
+
+.container {
+	max-width: 1120px;
+	margin: 0 auto;
+	padding: 0 20px 64px;
+}
+
+/* nav bar */
+.topnav {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: 22px 0 10px;
+}
+.topnav .brand {
+	font-size: 30px;
+	font-weight: 800;
+	text-decoration: none;
+	transform: rotate(-1deg);
+}
+.topnav nav a {
+	margin-left: 18px;
+	font-size: 15px;
+}
+
+/* sketchy primitives */
+.card {
+	background: #fff;
+	border: var(--border);
+	border-radius: var(--radius-sketch);
+	padding: 18px 20px;
+}
+.card.wobble {
+	border-radius: var(--radius-sketch-2);
+}
+.card.wobble2 {
+	border-radius: var(--radius-sketch-3);
+}
+
+.btn {
+	appearance: none;
+	display: inline-block;
+	font-family: var(--font);
+	font-size: 18px;
+	font-weight: 600;
+	border: var(--border);
+	border-radius: var(--radius-sketch-2);
+	background: #fff;
+	color: var(--ink);
+	padding: 8px 26px;
+	cursor: pointer;
+	transition:
+		transform 0.06s ease,
+		background 0.15s ease;
+}
+.btn:hover {
+	background: var(--blue);
+}
+.btn:active {
+	transform: translateY(2px) rotate(-0.5deg);
+}
+.btn.primary {
+	background: var(--blue);
+}
+.btn.primary:hover {
+	background: var(--blue-strong);
+}
+.btn.small {
+	font-size: 14px;
+	padding: 4px 14px;
+}
+
+.input,
+select.input {
+	width: 100%;
+	font-family: var(--font);
+	font-size: 16px;
+	padding: 10px 14px;
+	background: #fff;
+	border: var(--border);
+	border-radius: var(--radius-sketch);
+	color: var(--ink);
+}
+.input::placeholder {
+	color: #a6a29a;
+}
+.input:focus {
+	outline: 3px dashed var(--blue-strong);
+	outline-offset: 2px;
+}
+
+label.field {
+	display: block;
+	margin-bottom: 18px;
+}
+label.field > span {
+	display: block;
+	font-size: 14px;
+	font-weight: 600;
+	margin-bottom: 6px;
+	transform: rotate(-0.4deg);
+}
+.hint {
+	font-size: 13px;
+	color: var(--ink-soft);
+	margin-top: 5px;
+}
+
+/* segmented control (hardware / software) */
+.segmented {
+	display: inline-flex;
+	border: var(--border);
+	border-radius: var(--radius-sketch-3);
+	overflow: hidden;
+	background: #fff;
+}
+.segmented label {
+	padding: 8px 22px;
+	cursor: pointer;
+	font-size: 16px;
+	border-radius: 0;
+}
+.segmented input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+.segmented label:has(input:checked) {
+	background: var(--blue);
+	font-weight: 700;
+}
+.segmented label:hover {
+	background: var(--grey);
+}
+.segmented label:has(input:checked):hover {
+	background: var(--blue-strong);
+}
+
+/* stat tiles */
+.stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+	gap: 12px;
+	margin: 18px 0 24px;
+}
+.stat {
+	border: var(--border);
+	border-radius: var(--radius-sketch-3);
+	background: #fff;
+	padding: 10px 14px;
+	transform: rotate(0.3deg);
+}
+.stat:nth-child(2n) {
+	transform: rotate(-0.4deg);
+}
+.stat .k {
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--ink-soft);
+}
+.stat .v {
+	font-size: 26px;
+	font-weight: 800;
+}
+
+/* flag rows — severity chip + title + detail + fix */
+.flaglist {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.flag {
+	display: grid;
+	grid-template-columns: 74px 1fr;
+	gap: 14px;
+	align-items: start;
+	border: var(--border);
+	border-radius: var(--radius-sketch-2);
+	padding: 10px 16px;
+	background: #fff;
+}
+.flag .chip {
+	justify-self: start;
+	font-size: 11.5px;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	padding: 3px 10px;
+	border: 1.5px solid var(--ink);
+	border-radius: var(--radius-sketch);
+	margin-top: 3px;
+}
+.flag.pass {
+	background: #f4fdf5;
+}
+.flag.pass .chip {
+	background: var(--green);
+	color: var(--ink);
+}
+.flag.warn {
+	background: #fffdf2;
+}
+.flag.warn .chip {
+	background: var(--yellow);
+}
+.flag.fail {
+	background: #fff5f5;
+}
+.flag.fail .chip {
+	background: var(--red);
+}
+.flag.note {
+	background: #fafbfc;
+}
+.flag.note .chip {
+	background: var(--grey);
+}
+.flag .body .t {
+	font-weight: 700;
+}
+.flag .body .d {
+	font-size: 13.5px;
+	color: var(--ink-soft);
+}
+.flag .body .fix {
+	font-size: 14.5px;
+	margin-top: 6px;
+	padding: 6px 10px;
+	background: #fffbea;
+	border: 1.5px dashed var(--yellow-strong);
+	border-radius: var(--radius-sketch-2);
+}
+.flag.fail .body .fix {
+	background: #fff0f0;
+	border-color: var(--red-strong);
+}
+
+.detailsbox {
+	border: var(--border);
+	border-radius: var(--radius-sketch);
+	background: #fff;
+	padding: 6px 16px;
+	max-height: 320px;
+	overflow: auto;
+}
+.detailsbox summary {
+	cursor: pointer;
+	font-weight: 600;
+	padding: 8px 0;
+}
+.row-check {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 3px 0;
+	font-size: 15px;
+}
+.row-check .box {
+	width: 15px;
+	height: 15px;
+	border: 2px solid var(--ink);
+	border-radius: 4px 10px 4px 10px;
+	flex: none;
+}
+.row-check.on .box {
+	background: var(--green);
+}
+
+/* status circle on the report page */
+.statusline {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	margin: 10px 0 4px;
+}
+.statuscircle {
+	width: 74px;
+	height: 74px;
+	flex: none;
+	border: var(--border);
+	border-radius: 50% 46% 55% 45% / 48% 52% 45% 52%;
+	display: grid;
+	place-items: center;
+	font-size: 34px;
+	font-weight: 800;
+	transform: rotate(-2deg);
+}
+.statuscircle.ready {
+	background: var(--green);
+}
+.statuscircle.almost {
+	background: var(--yellow);
+}
+.statuscircle.needs-work {
+	background: var(--red);
+}
+
+/* project card */
+.projectcard {
+	background: var(--blue);
+	border: var(--border);
+	border-radius: var(--radius-sketch-2);
+	padding: 18px;
+	transform: rotate(-0.5deg);
+}
+.projectcard img {
+	width: 100%;
+	border: var(--border);
+	border-radius: var(--radius-sketch);
+	display: block;
+	background: #fff;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+}
+.projectcard .noimg {
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	display: grid;
+	place-items: center;
+	border: 2px dashed var(--ink);
+	border-radius: var(--radius-sketch);
+	color: var(--ink-soft);
+	font-size: 14px;
+	text-align: center;
+	padding: 10px;
+}
+.projectcard h2 {
+	margin-top: 12px;
+	font-size: 24px;
+}
+.projectcard .hours {
+	font-size: 15px;
+}
+
+/* two-col report layout */
+.reportgrid {
+	display: grid;
+	grid-template-columns: 300px 1fr;
+	gap: 28px;
+	align-items: start;
+}
+@media (max-width: 860px) {
+	.reportgrid {
+		grid-template-columns: 1fr;
+	}
+}
+
+.sectionhead {
+	margin: 26px 0 12px;
+	font-size: 21px;
+	font-weight: 800;
+	transform: rotate(-0.6deg);
+}
+
+.notice {
+	border: var(--border);
+	border-radius: var(--radius-sketch);
+	background: var(--yellow);
+	padding: 10px 16px;
+	font-size: 14.5px;
+	margin: 12px 0;
+}
+
+.loadingoverlay {
+	display: grid;
+	place-items: center;
+	padding: 80px 0;
+	text-align: center;
+}
+.spinner {
+	width: 44px;
+	height: 44px;
+	border: 4px solid var(--ink);
+	border-top-color: transparent;
+	border-radius: 48% 52% 51% 49% / 52% 47% 53% 48%;
+	animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.footer {
+	text-align: center;
+	color: var(--ink-soft);
+	font-size: 13px;
+	padding: 30px 0 10px;
+}
