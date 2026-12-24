@@ -76,11 +76,23 @@ export async function planRepoFetch(
 	if (p.host === 'github.com' || p.host === 'www.github.com') {
 		const meta = await getJson(`https://api.github.com/repos/${p.owner}/${p.repo}`);
 		const branches = uniqueBranches(meta?.default_branch);
-		// commit count via Link header pagination trick (1 request, 1 item)
-		const headers = await getHeaders(
-			`https://api.github.com/repos/${p.owner}/${p.repo}/commits?per_page=1${meta?.default_branch ? `&sha=${encodeURIComponent(meta.default_branch)}` : ''}`
-		);
-		commitCount = parseLinkCount(headers) ?? 1; // github repos with any commits always have ≥1; count only when link header present
+		// count from link-header pagination; array length when there is no next page.
+		// NEVER fabricate — wrong numbers are worse than "unknown".
+		let commitCount: number | null = null;
+		try {
+			const res = await fetch(
+				`https://api.github.com/repos/${p.owner}/${p.repo}/commits?per_page=1${meta?.default_branch ? `&sha=${encodeURIComponent(meta.default_branch)}` : ''}`,
+				{ headers: apiHeaders(), signal: AbortSignal.timeout(8000) }
+			);
+			if (res.ok) {
+				const json = await res.json();
+				if (Array.isArray(json)) commitCount = parseLinkCount(res.headers) ?? json.length;
+			} else if (res.status === 403 || res.status === 429) {
+				console.warn('[plan] github api rate-limited — commit count unknown (set GITHUB_TOKEN)');
+			}
+		} catch {
+			/* leave null */
+		}
 		return { candidates: githubCandidates(p, branches), commitCount };
 	}
 

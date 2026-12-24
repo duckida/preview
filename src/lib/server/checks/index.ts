@@ -165,7 +165,8 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 	} else if (snapshot.commitCount > 1) {
 		out.push(result('multiple_commits', 'repo', 'pass'));
 	} else {
-		out.push(result('multiple_commits', 'repo', 'warn'));
+		// a single squashed commit is a guideline red flag, but can't really be fixed retroactively → note only
+		out.push(result('multiple_commits', 'repo', 'note'));
 	}
 
 	const rootFiles = paths.filter(
@@ -195,7 +196,7 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 		out.push(result('readme_present', 'readme', 'pass'));
 
 		// readme judging: llm (deepseek) first, jev nouls as fallback, heuristic last
-		const judge = await judgeReadme(readme.text, type);
+		const judge = await judgeReadme(snapshot, type);
 		input.onLog?.(
 			judge
 				? `readme ${judge.engine}: describes=${judge.describesProject.toFixed(2)} setup=${judge.hasSetupSteps.toFixed(2)} detailed=${judge.hasRequiredDetails.toFixed(2)} (${judge.model})${judge.missing.length ? ` · missing: ${judge.missing.join(', ')}` : ''}`

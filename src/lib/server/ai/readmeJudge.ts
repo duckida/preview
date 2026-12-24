@@ -5,7 +5,8 @@
  */
 import { jevReadme } from './jev';
 import { llmChatJson, llmModel } from './llm';
-import type { ProjectType } from '$lib/types';
+import { prunedPathList } from './manifest';
+import type { ProjectType, RepoSnapshot } from '$lib/types';
 
 export interface ReadmeJudgeVerdict {
 	/** 0-1, README explains what this specific project is */
@@ -27,20 +28,22 @@ const SYSTEM = `You evaluate a project's README for a pre-review tool. Reply wit
 
 Definitions:
 - describes_project: true if the README explains what THIS specific project is and does. A generic framework/scaffold template readme ("everything you need to build a svelte project", create-react-app starters, etc.) is false.
-- has_setup: true if the README tells the reader how to set up, run, build, play, or use THIS specific project (copy-pasteable steps, or a link to a hosted instance). Generic package-manager boilerplate template commands do not count. For hardware projects, build/assembly/wiring/flash instructions count.
-- has_required_details: true when a reviewer gets the full picture from this README alone: what the project is, who it's for, and how to experience it. False for template text or when substantial parts are missing.
-- missing_details: short phrases naming what's missing or wrong (empty array if nothing), e.g. ["how to run", "what the project does", "screenshot/photos"].`;
+- has_setup: true if the README tells the reader how to set up, run, build, play, or use THIS specific project (copy-pasteable steps, or a link to a hosted instance). Generic package-manager boilerplate template commands do not count. For hardware projects, build/assembly/wiring/flash instructions count. A clear link to such instructions elsewhere in the repo (e.g. JOURNAL.md, docs/build.md) also counts.
+- has_required_details: true when the README *together with the repo files listed below* gives a reviewer the full picture: what the project is, who it's for, and how to experience/build it. The README may legitimately point at repo files (BOM.csv, gerbers, JOURNAL.md, docs/) instead of duplicating their contents — that counts as covered. Only mark false when information is genuinely absent from both.
+- missing_details: short phrases naming what's missing or wrong (empty array if nothing), e.g. ["how to run", "what the project does", "screenshot/photos"]. Do not list things that are covered by repo files the README points to.`;
 
 export async function judgeReadme(
-	readmeText: string,
+	snapshot: RepoSnapshot,
 	type: ProjectType
 ): Promise<ReadmeJudgeVerdict | null> {
+	const readmeText = snapshot.readme!.text;
 	const clipped = readmeText.slice(0, MAX_README_CHARS);
+	const treeSummary = prunedPathList(snapshot).slice(0, 300).join('\n');
 
 	// 1. llm
 	const parsed = await llmChatJson(
 		SYSTEM,
-		`Project type: ${type}\n\nREADME:\n\`\`\`markdown\n${clipped}\n\`\`\``
+		`Project type: ${type}\n\nREADME:\n\`\`\`markdown\n${clipped}\n\`\`\`\n\nFiles in the same repository (for context on what exists outside the README):\n\`\`\`\n${treeSummary}\n\`\`\``
 	);
 	if (parsed && typeof parsed === 'object') {
 		const num = (v: unknown): number | null =>
@@ -64,8 +67,7 @@ export async function judgeReadme(
 	}
 
 	// 2. jev
-	const jev = await jevReadme(readmeText);
-	if (jev) {
+	const jev = await jevReadme(readmeText);	if (jev) {
 		return {
 			describesProject: jev.describesProject,
 			hasSetupSteps: jev.hasSetupSteps,
