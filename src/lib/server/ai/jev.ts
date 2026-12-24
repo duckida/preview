@@ -14,6 +14,8 @@ export interface JevReadmeVerdict {
 	describesProject: number;
 	/** probability (0-1) the README has setup/run/build/usage instructions */
 	hasSetupSteps: number;
+	/** probability (0-1) the README carries all details a reviewer needs */
+	hasRequiredDetails: number;
 	/** which backend answered, for display/logging */
 	provider: 'opencode' | 'hackclub';
 	model: string;
@@ -82,6 +84,15 @@ export async function jevReadme(readmeText: string): Promise<JevReadmeVerdict | 
 					true: 'Actionable, project-specific instructions present',
 					false: 'Missing or generic template text'
 				}
+			},
+			has_required_details: {
+				type: 'noul',
+				instructions:
+					'Does this README give a reviewer everything they need about THIS specific project: what it is and what it does, AND how to experience it (run/play/build/assemble — whichever fits the project)? Answer no for generic framework/scaffold boilerplate text, or if substantial parts are missing.',
+				criteria: {
+					true: 'Complete, project-specific documentation',
+					false: 'Missing required details, or just generic template text'
+				}
 			}
 		}
 	};
@@ -101,12 +112,20 @@ export async function jevReadme(readmeText: string): Promise<JevReadmeVerdict | 
 			const json = await res.json();
 			const describes = json?.answers?.describes_project?.noul;
 			const setup = json?.answers?.has_setup?.noul;
-			if (typeof describes !== 'number' || typeof setup !== 'number') continue;
+			const detailed = json?.answers?.has_required_details?.noul;
+			if (typeof describes !== 'number' || typeof setup !== 'number' || typeof detailed !== 'number')
+				continue;
 			const model = typeof json?.model === 'string' ? json.model : (backend.model ?? 'unknown');
 			console.log(
-				`[jev] ok (${backend.label}, ${model}) describes=${describes.toFixed(2)} setup=${setup.toFixed(2)}`
+				`[jev] ok (${backend.label}, ${model}) describes=${describes.toFixed(2)} setup=${setup.toFixed(2)} detailed=${detailed.toFixed(2)}`
 			);
-			return { describesProject: describes, hasSetupSteps: setup, provider: backend.label, model };
+			return {
+				describesProject: describes,
+				hasSetupSteps: setup,
+				hasRequiredDetails: detailed,
+				provider: backend.label,
+				model
+			};
 		} catch (err) {
 			console.error(`[jev] ${backend.endpoint} →`, String(err));
 		}

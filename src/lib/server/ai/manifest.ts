@@ -10,7 +10,7 @@
  *   LLM_MODEL        default deepseek/deepseek-v4.1-flash-1214
  * unconfigured → returns null and callers keep their regex verdicts.
  */
-import { env } from '$env/dynamic/private';
+import { llmChatJson, llmConfigured, llmModel } from './llm';
 import type { RepoSnapshot } from '$lib/types';
 
 export interface RepoManifest {
@@ -29,15 +29,8 @@ const PRUNE_RX = /(^|\/)(node_modules|\.git|dist|build|target|out|\.cache|vendor
 const INTEREST_RX =
 	/bom|bill[-_ ]?of[-_ ]?materials|parts?|components?|materials|kicad|\.sch|gerber|wir|schema|circuit|diagram|journal|log|\.step|\.stp|\.f3d|\.stl|\.3mf|firmware|\.ino|\.step|cad|fritzing/i;
 
-const DEFAULT_BASE_URL = 'https://ai.hackclub.com/proxy/v1/chat/completions';
-const DEFAULT_MODEL = 'deepseek/deepseek-v4.1-flash-1214';
-
-const llmKey = () => env.LLM_API_KEY ?? env.HACKCLUB_AI_KEY ?? '';
-const llmBase = () => env.LLM_BASE_URL || DEFAULT_BASE_URL;
-const llmModel = () => env.LLM_MODEL || DEFAULT_MODEL;
-
 export function manifestConfigured(): boolean {
-	return !!llmKey();
+	return llmConfigured();
 }
 
 export function prunedPathList(snapshot: RepoSnapshot): string[] {
@@ -77,74 +70,37 @@ Rules:
 export async function inferManifest(snapshot: RepoSnapshot): Promise<RepoManifest | null> {
 	if (!manifestConfigured()) return null;
 
-	const base = llmBase().replace(/\/$/, '');
-	const endpoint = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
-	const model = llmModel();
 	const paths = prunedPathList(snapshot);
 	const pathSet = new Set(paths);
 
-	try {
-		const res = await fetch(endpoint, {
-			method: 'POST',
-			headers: {
-				authorization: `Bearer ${llmKey()}`,
-				'content-type': 'application/json'
-			},
-			body: JSON.stringify({
-				model,
-				messages: [
-					{ role: 'system', content: SYSTEM },
-					{ role: 'user', content: paths.map((p, i) => `${i + 1}. ${p}`).join('\n') }
-				],
-				temperature: 0
-			}),
-			signal: AbortSignal.timeout(35_000)
-		});
-		if (!res.ok) {
-			console.error(`[manifest] ${endpoint} → HTTP ${res.status}`, (await res.text()).slice(0, 300));
-			return null;
-		}
-		const json = await res.json();
-		const content = json?.choices?.[0]?.message?.content;
-		if (typeof content !== 'string') return null;
-
-		const parsed = parseJsonLoose(content);
-		if (!parsed || typeof parsed !== 'object') return null;
-
-		const pickPath = (v: unknown): string | null =>
-			typeof v === 'string' && pathSet.has(v.trim()) ? v.trim() : null;
-		const pickPaths = (v: unknown): string[] =>
-			Array.isArray(v)
-				? v.map((p) => (typeof p === 'string' ? p.trim() : '')).filter((p) => pathSet.has(p))
-				: [];
-
-		const manifest: RepoManifest = {
-			bom: pickPath(parsed.bom),
-			schematics: pickPaths(parsed.schematics),
-			wiring: pickPath(parsed.wiring),
-			journal: pickPath(parsed.journal),
-			cadSource: pickPaths(parsed.cadSource),
-			cadMesh: pickPaths(parsed.cadMesh),
-			firmware: pickPaths(parsed.firmware),
-			model
-		};
-		console.log(`[manifest] ok (${model}) bom=${manifest.bom} sch=${manifest.schematics.length} fw=${manifest.firmware.length}`);
-		return manifest;
-	} catch (err) {
-		console.error(`[manifest] ${endpoint} →`, String(err));
+	const parsed = await llmChatJson(
+		SYSTEM,
+		paths.map((p, i) => `${i + 1}. ${p}`).join('\n')
+	);
+	if (!parsed || typeof parsed !== 'object') {
+		if (parsed === null) console.log('[manifest] no usable response');
 		return null;
 	}
-}
 
-/** tolerate code fences / leading prose, take the first {...} block */
-function parseJsonLoose(text: string): any | null {
-	const cleaned = text.replace(/```(?:json)?\s*([\s\S]*?)```/g, '$1').trim();
-	const start = cleaned.indexOf('{');
-	const end = cleaned.lastIndexOf('}');
-	if (start === -1 || end <= start) return null;
-	try {
-		return JSON.parse(cleaned.slice(start, end + 1));
-	} catch {
-		return null;
-	}
+	const pickPath = (v: unknown): string | null =>
+		typeof v === 'string' && pathSet.has(v.trim()) ? v.trim() : null;
+	const pickPaths = (v: unknown): string[] =>
+		Array.isArray(v)
+			? v.map((p) => (typeof p === 'string' ? p.trim() : '')).filter((p) => pathSet.has(p))
+			: [];
+
+	const manifest: RepoManifest = {
+		bom: pickPath(parsed.bom),
+		schematics: pickPaths(parsed.schematics),
+		wiring: pickPath(parsed.wiring),
+		journal: pickPath(parsed.journal),
+		cadSource: pickPaths(parsed.cadSource),
+		cadMesh: pickPaths(parsed.cadMesh),
+		firmware: pickPaths(parsed.firmware),
+		model: llmModel()
+	};
+	console.log(
+		`[manifest] ok (${llmModel()}) bom=${manifest.bom} sch=${manifest.schematics.length} fw=${manifest.firmware.length}`
+	);
+	return manifest;
 }

@@ -97,6 +97,7 @@ export const report = {
 	} as Record<CheckSeverity, string>,
 	hoursBreakdown: (parts: string[]) => parts.join(' · '),
 	hoursSourceHackatime: 'hackatime',
+	judgedByLlm: 'judged by llm',
 	judgedByJev: 'judged by jev',
 	judgedByHeuristics: 'judged by heuristics (no ai token set)',
 	mappedByLlm: 'mapped by llm',
@@ -170,11 +171,11 @@ export const checks = {
 		step: 'Create a README',
 		fix: 'add a README.md: what is this, how to set it up, how to run/play/build it'
 	},
-	readme_boilerplate: {
-		t: 'README is about your project, not the template',
-		d: 'framework starter text doesn’t tell a reviewer anything',
-		step: 'Rewrite the template README',
-		fix: 'this looks like unedited framework boilerplate (sv / create-react-app / next…) — replace it with what YOUR project does, why, and how to run it'
+	readme_detailed: {
+		t: 'README has all the required details',
+		d: 'what it is + how to experience/build it — everything a reviewer needs in one place',
+		step: 'Fill in the missing README details',
+		fix: 'cover: what the project is, who it’s for, how to run/build/play it (copy-pasteable steps), plus a screenshot or two'
 	},
 	readme_has_description: {
 		t: 'README explains what the project is',
