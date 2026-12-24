@@ -52,9 +52,9 @@ h3 {
 }
 
 .container {
-	max-width: 1120px;
+	max-width: 1280px;
 	margin: 0 auto;
-	padding: 0 20px 64px;
+	padding: 0 24px 64px;
 }
 
 /* nav bar */
@@ -120,6 +120,10 @@ h3 {
 .btn.small {
 	font-size: 14px;
 	padding: 4px 14px;
+}
+.btn.small.active {
+	background: var(--blue);
+	font-weight: 700;
 }
 
 .input,
@@ -289,17 +293,39 @@ label.field > span {
 }
 
 .detailsbox {
+	position: relative;
 	border: var(--border);
 	border-radius: var(--radius-sketch);
 	background: #fff;
-	padding: 6px 16px;
-	max-height: 320px;
-	overflow: auto;
 }
 .detailsbox summary {
 	cursor: pointer;
 	font-weight: 600;
-	padding: 8px 0;
+	padding: 10px 14px;
+	list-style: none;
+}
+.detailsbox summary::after {
+	content: '▾';
+	float: right;
+	font-weight: 400;
+}
+/* the open panel overlays instead of reflowing the form */
+.detailsbox .dropdown {
+	position: absolute;
+	z-index: 30;
+	top: calc(100% + 6px);
+	left: -2px;
+	right: -2px;
+	background: #fff;
+	border: var(--border);
+	border-radius: var(--radius-sketch-3);
+	padding: 6px 12px;
+	max-height: 280px;
+	overflow: auto;
+	box-shadow: 4px 4px 0 rgba(30, 30, 30, 0.15);
+}
+.detailsbox .dropdown::-webkit-scrollbar {
+	width: 8px;
 }
 .row-check {
 	display: flex;
@@ -385,17 +411,59 @@ label.field > span {
 	font-size: 15px;
 }
 
-/* two-col report layout */
-.reportgrid {
+/* report layout: project card | checklist | what to do next */
+.report3 {
 	display: grid;
-	grid-template-columns: 300px 1fr;
+	grid-template-columns: 300px 1fr 340px;
 	gap: 28px;
 	align-items: start;
 }
+.report3 .rail {
+	position: sticky;
+	top: 16px;
+}
+@media (max-width: 1220px) {
+	.report3 {
+		grid-template-columns: 260px 1fr;
+	}
+	.report3 .nextsteps {
+		position: static;
+		grid-column: 1 / -1;
+	}
+}
 @media (max-width: 860px) {
-	.reportgrid {
+	.report3 {
 		grid-template-columns: 1fr;
 	}
+	.report3 .rail {
+		position: static;
+	}
+}
+
+/* what-to-do-next list */
+.nextsteps ol.steps {
+	list-style: decimal;
+	margin: 8px 0 4px;
+	padding-left: 26px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+.nextsteps .step .t {
+	font-weight: 700;
+	font-size: 15px;
+}
+.nextsteps .step .d {
+	font-size: 13.5px;
+	color: var(--ink-soft);
+}
+.nextsteps .step.fail::marker {
+	color: var(--red-strong);
+	font-weight: 800;
+}
+.nextsteps .step.warn::marker {
+	color: #b8860b;
+	font-weight: 800;
 }
 
 .sectionhead {
@@ -439,4 +507,47 @@ label.field > span {
 	color: var(--ink-soft);
 	font-size: 13px;
 	padding: 30px 0 10px;
+}
+
+/* checking-in-progress bar */
+.progress {
+	border: var(--border);
+	border-radius: var(--radius-sketch-3);
+	background: #fff;
+	height: 24px;
+	padding: 3px;
+}
+.progress .fill {
+	height: 100%;
+	background: var(--blue);
+	border: 1.5px solid var(--ink);
+	border-radius: inherit;
+	transition: width 0.35s ease;
+}
+
+/* developer terminal */
+.devterm {
+	margin-top: 16px;
+}
+.devterm summary {
+	cursor: pointer;
+	font-weight: 600;
+	font-size: 14px;
+}
+.devterm .pane {
+	margin-top: 8px;
+	font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+	font-size: 12.5px;
+	line-height: 1.65;
+	background: #1e1e1e;
+	color: #b9f6ca;
+	padding: 12px 14px;
+	max-height: 240px;
+	overflow: auto;
+	border: var(--border);
+	border-radius: var(--radius-sketch-2);
+}
+.devterm .ln::before {
+	content: '> ';
+	opacity: 0.35;
 }

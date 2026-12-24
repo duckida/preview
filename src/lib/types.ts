@@ -11,6 +11,8 @@ export interface CheckResult {
 	group: CheckGroup;
 	severity: CheckSeverity;
 	title: string;
+	/** imperative phrasing for the "what to do next" list */
+	step?: string;
 	detail?: string;
 	fix?: string;
 }
@@ -81,8 +83,6 @@ export interface Report {
 		commits: number | null;
 		commitsDisplay: string;
 		files: number;
-		sizeMB: number;
-		readmeWords: number | null;
 		hoursLogged: string | null;
 		checksPassed: string;
 	};

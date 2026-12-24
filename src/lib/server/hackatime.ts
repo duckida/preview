@@ -33,7 +33,16 @@ export async function htExchangeCode(origin: string, code: string): Promise<stri
 		body,
 		signal: AbortSignal.timeout(8000)
 	});
-	if (!res.ok) return null;
+	if (!res.ok) {
+		console.error(
+			`[hackatime] token exchange failed: HTTP ${res.status}`,
+			await res.text().catch(() => '')
+		);
+		console.error(
+			`[hackatime] debug → client_id set: ${!!HT_CLIENT_ID()}, client_secret length: ${HT_CLIENT_SECRET().length}, redirect_uri: ${origin}/auth/hackatime/callback`
+		);
+		return null;
+	}
 	const json = await res.json();
 	return typeof json.access_token === 'string' ? json.access_token : null;
 }

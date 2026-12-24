@@ -1,0 +1,85 @@
+import type { RequestHandler } from './$types';
+import { parseRepoUrl } from '$lib/server/git/parseUrl';
+import { fetchRepoSnapshot } from '$lib/server/git/fetchSnapshot';
+import { runChecks, buildReport, type CheckInput } from '$lib/server/checks';
+import { htProjects } from '$lib/server/hackatime';
+import { findYsws } from '$lib/data/ysws';
+import type { ProjectType } from '$lib/types';
+
+/**
+ * SSE endpoint: streams stage/log events while the check runs, ends with a
+ * `report` event (or `failed`). the /check page consumes this.
+ */
+export const GET: RequestHandler = ({ url, locals }) => {
+	const repoParam = url.searchParams.get('repo')?.trim() ?? '';
+
+	const stream = new ReadableStream<string>({
+		async start(controller) {
+			const send = (data: unknown) => {
+				try {
+					controller.enqueue(`data: ${JSON.stringify(data)}\n\n`);
+				} catch {
+					/* client went away */
+				}
+			};
+			const log = (line: string) => send({ type: 'log', line });
+			let stageIdx = 0;
+			const stage = (key: string) => send({ type: 'stage', key, i: ++stageIdx, n: 7 });
+
+			try {
+				const parsed = parseRepoUrl(repoParam);
+				if (!parsed) {
+					send({ type: 'failed', message: 'unparseable repo url' });
+					return;
+				}
+
+				const type: ProjectType = url.searchParams.get('type') === 'hardware' ? 'hardware' : 'software';
+				const demoUrl = url.searchParams.get('demo')?.trim() || null;
+				const ysws = findYsws(url.searchParams.get('ysws'));
+				const hkSelected = url.searchParams.getAll('hk').map((s) => s.trim()).filter(Boolean);
+
+				stage('fetch');
+				const snapshot = await fetchRepoSnapshot(parsed, log);
+
+				let hackatime: CheckInput['hackatime'] = null;
+				if (locals.hackatimeToken) {
+					const projects = await htProjects(locals.hackatimeToken);
+					if (projects) {
+						const wanted = new Set(hkSelected.map((s) => s.toLowerCase()));
+						hackatime = {
+							connected: true,
+							selected: projects
+								.filter((p) => wanted.has(p.name.toLowerCase()))
+								.map((p) => ({ name: p.name, totalSeconds: p.totalSeconds }))
+						};
+					}
+				}
+
+				const input: CheckInput = {
+					snapshot,
+					parsed,
+					type,
+					demoUrl,
+					ysws,
+					hackatime,
+					onStage: stage,
+					onLog: log
+				};
+				const checksList = await runChecks(input);
+				stage('wrap');
+				send({ type: 'report', report: buildReport(input, checksList) });
+			} catch (err) {
+				send({ type: 'failed', message: String((err as Error)?.message ?? err) });
+			} finally {
+				controller.close();
+			}
+		}
+	});
+
+	return new Response(stream, {
+		headers: {
+			'content-type': 'text/event-stream; charset=utf-8',
+			'cache-control': 'no-cache, no-transform'
+		}
+	});
+};

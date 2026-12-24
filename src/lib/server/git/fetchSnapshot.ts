@@ -39,16 +39,24 @@ const IMAGE_MIME: Record<string, string> = {
 
 const MIME_BY_EXT = IMAGE_MIME;
 
-export async function fetchRepoSnapshot(parsed: ParsedRepoUrl): Promise<RepoSnapshot> {
+export async function fetchRepoSnapshot(
+	parsed: ParsedRepoUrl,
+	onLog?: (line: string) => void
+): Promise<RepoSnapshot> {
+	onLog?.(`repo: ${parsed.label} on ${parsed.host}`);
 	const { candidates, commitCount, commitCountIsFloor } = await planRepoFetch(parsed);
+	onLog?.(
+		`branches to try: ${candidates.map((c) => c.branch).join(', ') || '—'} · commit count: ${commitCount ?? 'unknown'}${commitCountIsFloor ? '+' : ''}`
+	);
 	if (candidates.length === 0) throw new Error('no-candidates');
 
 	let lastErr: unknown = null;
 	for (const candidate of candidates) {
 		try {
-			return await downloadAndSnapshot(parsed, candidate, commitCount, commitCountIsFloor);
+			return await downloadAndSnapshot(parsed, candidate, commitCount, commitCountIsFloor, onLog);
 		} catch (err) {
 			lastErr = err;
+			onLog?.(`${candidate.branch}: ${(err as Error)?.message ?? err}`);
 		}
 	}
 	throw lastErr ?? new Error('fetch-failed');
@@ -58,8 +66,10 @@ async function downloadAndSnapshot(
 	parsed: ParsedRepoUrl,
 	candidate: RepoCandidate,
 	commitCount: number | null,
-	commitCountIsFloor: boolean | undefined
+	commitCountIsFloor: boolean | undefined,
+	onLog?: (line: string) => void
 ): Promise<RepoSnapshot> {
+	onLog?.(`downloading tarball (${candidate.branch})…`);
 	const res = await fetch(candidate.tarballUrl, {
 		headers: { 'user-agent': 'preview.hackclub.tools (sveltekit)' },
 		redirect: 'follow',
@@ -85,7 +95,8 @@ async function downloadAndSnapshot(
 	}
 
 	const tarball = Buffer.concat(chunks.map((c) => Buffer.from(c)));
-	return await extractSnapshot(parsed, candidate.branch, commitCount, commitCountIsFloor, tarball);
+	onLog?.(`downloaded ${(tarball.length / 1_000_000).toFixed(1)} MB, unpacking…`);
+	return await extractSnapshot(parsed, candidate.branch, commitCount, commitCountIsFloor, tarball, onLog);
 }
 
 async function extractSnapshot(
@@ -93,7 +104,8 @@ async function extractSnapshot(
 	branch: string,
 	commitCount: number | null,
 	commitCountIsFloor: boolean | undefined,
-	tarball: Buffer
+	tarball: Buffer,
+	onLog?: (line: string) => void
 ): Promise<RepoSnapshot> {
 	const dir = await mkdtemp(join(tmpdir(), 'preview-'));
 	const tgz = join(dir, 'repo.tar.gz');
@@ -116,6 +128,7 @@ async function extractSnapshot(
 		await walk(root, root, files, (abs) => {
 			/* size accounting happens in walk */
 		});
+		onLog?.(`scanned ${files.length} files`);
 
 		for (const f of files) totalBytes += f.size;
 		if (totalBytes > MAX_EXTRACT_BYTES) throw new Error('repo-too-big');
