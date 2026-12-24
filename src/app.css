@@ -302,12 +302,6 @@ label.field > span {
 	cursor: pointer;
 	font-weight: 600;
 	padding: 10px 14px;
-	list-style: none;
-}
-.detailsbox summary::after {
-	content: '▾';
-	float: right;
-	font-weight: 400;
 }
 /* the open panel overlays instead of reflowing the form */
 .detailsbox .dropdown {

@@ -24,7 +24,7 @@ export const GET: RequestHandler = ({ url, locals }) => {
 			};
 			const log = (line: string) => send({ type: 'log', line });
 			let stageIdx = 0;
-			const stage = (key: string) => send({ type: 'stage', key, i: ++stageIdx, n: 7 });
+			const stage = (key: string) => send({ type: 'stage', key, i: ++stageIdx, n: 8 });
 
 			try {
 				const parsed = parseRepoUrl(repoParam);

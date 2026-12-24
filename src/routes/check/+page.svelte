@@ -7,7 +7,7 @@
 
 	let stageKey = $state<string | null>(null);
 	let stageIdx = $state(0);
-	let stageTotal = $state(7);
+	let stageTotal = $state(8);
 	let logLines = $state<string[]>([]);
 	let report = $state<Report | null>(null);
 	let failed = $state<string | null>(null);

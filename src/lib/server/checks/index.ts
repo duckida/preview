@@ -128,6 +128,7 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 
 	// ai passes, in parallel: llm maps the tree → manifest; jev classifies the
 	// project type. both return null when unconfigured/failing — regexes remain.
+	input.onStage?.('ai');
 	const [manifest, subtypeRaw] = await Promise.all([
 		inferManifest(snapshot),
 		jevSubtype(buildSubtypeState(snapshot))

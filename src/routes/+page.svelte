@@ -67,27 +67,16 @@
 					</div>
 				</div>
 
-				<div class="field" style="margin-bottom:0;min-width:260px">
-					<span style="display:block;font-size:14px;font-weight:600;margin-bottom:6px"
-						>{home.yswsLabel}</span
-					>
-					<div style="display:flex;gap:8px;flex-wrap:wrap">
-						<button
-							type="button"
-							class={['btn', 'small', { active: yswsValue === '' }]}
-							onclick={() => (yswsValue = '')}
-						>
-							{home.yswsNone}
-						</button>
-						<select class="input" name="ysws" bind:value={yswsValue} style="flex:1;min-width:150px;width:auto">
-							<option value="" disabled hidden>{home.yswsPick}</option>
-							{#each data.yswsPrograms as p}
-								<option value={p.id}>{p.name}</option>
-							{/each}
-						</select>
-					</div>
+				<label class="field" style="margin-bottom:0;min-width:260px">
+					<span>{home.yswsLabel}</span>
+					<select class="input" name="ysws" bind:value={yswsValue}>
+						<option value="">{home.yswsNone}</option>
+						{#each data.yswsPrograms as p}
+							<option value={p.id}>{p.name}</option>
+						{/each}
+					</select>
 					<span class="hint">{home.yswsHint}</span>
-				</div>
+				</label>
 
 				<div class="field" style="margin-bottom:0;width:300px;flex:none">
 					<span style="display:block;font-size:14px;font-weight:600;margin-bottom:6px"
