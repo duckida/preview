@@ -133,8 +133,7 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 		jevSubtype(buildSubtypeState(snapshot))
 	]);
 	let subtype = subtypeRaw;
-	const llmTag = (fromLlm: boolean) =>
-		fromLlm && manifest ? RS.mappedByLlm({ model: manifest.model }) : undefined;
+	const llmTag = (fromLlm: boolean) => (fromLlm && manifest ? RS.mappedByLlm : undefined);
 
 	if (subtype) {
 		input.onLog?.(`jev subtype → ${subtype.subtype} @${subtype.confidence.toFixed(2)} (${subtype.model})`);
@@ -207,7 +206,7 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 					? `readme jev: describes=${jev.describesProject.toFixed(2)} setup=${jev.hasSetupSteps.toFixed(2)} (${jev.model})`
 					: 'readme jev → no backend, heuristics only'
 			);
-			const judged = jev ? RS.judgedByJev({ model: jev.model }) : RS.judgedByHeuristics;
+			const judged = jev ? RS.judgedByJev : RS.judgedByHeuristics;
 			const prose = readme.text
 				.replace(/```[\s\S]*?```/g, ' ')
 				.replace(/^#+\s.*$/gm, ' ')

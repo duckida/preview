@@ -166,7 +166,7 @@
 
 {#if debugLines.length > 0}
 	<details class="devterm" style="margin-top:28px">
-		<summary>› {R.debugLogs}</summary>
+		<summary>{R.debugLogs}</summary>
 		<div class="pane">
 			{#each debugLines as line, i (i)}
 				<div class="ln">{line}</div>

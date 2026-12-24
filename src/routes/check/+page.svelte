@@ -85,7 +85,7 @@
 		</p>
 
 		<details class="devterm" open={logLines.length > 0 && logLines.length < 3}>
-			<summary>› {R.terminal}</summary>
+			<summary>{R.terminal}</summary>
 			<div class="pane">
 				{#if logLines.length === 0}
 					<span class="ln" style="opacity:.5">{R.terminalEmpty}</span>
