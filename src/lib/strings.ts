@@ -182,7 +182,13 @@ export const checks = {
 		t: 'README has images',
 		d: 'screenshots or photos of the project working',
 		step: 'Add images to the README',
-		fix: 'drop a screenshot/photo into the README'
+		fix: 'drop 1 or 2 screenshots (or photos of the build) into the README'
+	},
+	readme_ai_written: {
+		t: 'README reads as written by you',
+		d: 'reviewers reject readmes that look generated',
+		step: 'Rewrite the README in your own voice',
+		fix: '“README appears to have been written by AI” is a common rejection — rewrite it in your own words: what you struggled with, why you made your choices, what you’d do differently. drop the emoji headers and generic “key features” filler'
 	},
 	demo_provided: {
 		t: 'playable / demo link provided',
@@ -204,9 +210,35 @@ export const checks = {
 	},
 	demo_host_allowed: {
 		t: 'demo host is reviewer-friendly',
-		d: 'no 30-second cold starts, no google drive videos',
+		d: 'stays up indefinitely, no login, no cold starts',
 		step: 'Move the demo to a reviewer-friendly host',
-		fix: 'use vercel/nest for web apps, hack club cdn for videos'
+		fix: 'use vercel/nest for web apps, hack club cdn for videos',
+		why: {
+			local: {
+				d: 'this is a localhost link — it only works on your machine',
+				fix: 'deploy it somewhere public (vercel, hack club nest, github pages, netlify, itch.io…) and paste that url. localhost only works while your computer is on'
+			},
+			tunnel: {
+				d: 'tunnel links (ngrok, bore, cloudflare tunnel…) die when your laptop sleeps',
+				fix: 'deploy it somewhere that stays up (vercel, hack club nest, github pages, netlify, itch.io…) instead of tunneling to your machine'
+			},
+			vercel: {
+				d: 'that’s the vercel dashboard link, not the deployed site',
+				fix: 'open your project in vercel, hit “visit”, and paste the public *.vercel.app url'
+			},
+			drive: {
+				d: 'google drive links get throttled, warned about, or revoked',
+				fix: 'move the video to a real host (youtube, vimeo, or the hack club cdn) or the build to a github release'
+			},
+			slow: {
+				d: 'this host cold-starts for ~30 seconds — reviewers may think it’s broken',
+				fix: 'if you can, host somewhere without a cold start (vercel, hack club nest); otherwise mention the wait in your README'
+			},
+			video: {
+				d: 'video demos aren’t accepted as the playable link for software projects',
+				fix: 'ship something people can actually open: a deployed url (vercel/nest/github pages), a github release build, or an itch.io page'
+			}
+		}
 	},
 	hw_bom: {
 		t: 'bill of materials present',
@@ -219,6 +251,19 @@ export const checks = {
 		d: '.kicad_sch / .kicad_pcb / .sch / .brd',
 		step: 'Commit schematic / PCB project files',
 		fix: 'commit your pcb project files (for kicad: .kicad_pro, .kicad_sch and .kicad_pcb) — not just the gerbers'
+	},
+	hw_gerbers: {
+		t: 'gerber exports present',
+		d: 'the fabrication files a pcb house needs (.gbr / .drl)',
+		step: 'Export gerbers from your pcb tool',
+		fix: 'export gerbers + drill files from your pcb tool next to the project files so the board can be manufactured as-is'
+	},
+	hw_schematic_viewable: {
+		t: 'schematic viewable without cad software',
+		d: 'an exported schematic pdf/image, or a kicanvas link in the README',
+		step: 'Make the schematic viewable in a browser',
+		fix: 'either export your schematic as a pdf/png into the repo, or add a kicanvas link to the README (https://kicanvas.org/?github=you/repo/blob/main/path/to/file.kicad_sch) so reviewers can open it in the browser',
+		kicanvas: 'opens in the browser through your kicanvas link'
 	},
 	hw_wiring_diagram: {
 		t: 'wiring diagram present',
@@ -245,6 +290,12 @@ export const checks = {
 		step: 'Start a build journal',
 		fix: 'add JOURNAL.md with dated entries — and photos! — showing how the project came together'
 	},
+	hw_journal_recordings: {
+		t: 'journal links your lapse recordings',
+		d: 'this program tracks hours through lapse, linked from JOURNAL.md',
+		step: 'Add lapse recording links to the journal',
+		fix: 'add your lapse.hackclub.com recording links to JOURNAL.md — screen recordings are how your hours get verified, so keep one per work session'
+	},
 	hk_hours_logged: {
 		t: 'hours logged on hackatime',
 		d: 'time-tracking helps reviewers trust hour claims',
@@ -267,19 +318,25 @@ export const checks = {
 		t: 'desktop app: downloadable build',
 		d: 'reviewers need an installer/executable, not just source',
 		step: 'Publish an installable desktop build',
-		fix: 'cut a release with .exe/.msi/.dmg/.appimage/.deb binaries — or a store/homebrew/apt link in the README'
+		fix: 'cut a github release with a zipped build per os (.exe + dlls, .dmg/.app, .appimage/.deb) — or link a store/homebrew page in the README. google drive & random file hosts get rejected'
+	},
+	sub_desktop_run_notes: {
+		t: 'desktop app: requirements & first-run steps documented',
+		d: 'which os/arch the build is for, and how to get past smartScreen / gatekeeper',
+		step: 'Document system requirements and first-run steps',
+		fix: 'in the README: list the os + arch each build was tested on and its requirements, and how to open it the first time (windows: “more info → run anyway” for smartScreen; mac: right-click → open)'
 	},
 	sub_game_release: {
 		t: 'game: playable build or itch link',
 		d: 'source code alone isn’t playable',
 		step: 'Publish a playable build',
-		fix: 'host a web build on itch.io (play-in-browser) or ship builds via releases — for web games make sure the demo link goes to the game, not the repo'
+		fix: 'host a web build on itch.io (play-in-browser) or ship builds via github releases — for web games make sure the demo link goes to the game, not the repo. google drive & random file hosts get rejected'
 	},
 	sub_cli_pkg: {
-		t: 'cli: installable from somewhere',
-		d: 'npm/pypi/crates/etc. or a binary release',
-		step: 'Publish the CLI',
-		fix: 'publish to a package host (npm, pypi, homebrew…) and link it in the README, or attach binaries to a release'
+		t: 'cli: compiled binary on a release page',
+		d: 'a github release with a built binary for each os',
+		step: 'Attach compiled binaries to a github release',
+		fix: 'cut a github release and attach the compiled binary for each os (e.g. mycli-win64.exe, mycli-linux-amd64, mycli-macos-arm64) — or point the README at the releases page'
 	},
 	sub_library_pkg: {
 		t: 'library: package host listing',
@@ -300,10 +357,44 @@ export const checks = {
 		fix: 'link a scoped oauth invite and a public test server/channel where the bot is live (or detailed self-host instructions if it genuinely can’t run yet)'
 	},
 	sub_mobile_dist: {
-		t: 'mobile app: installable build',
-		d: 'store release, testflight, or sideloadable build',
+		t: 'android app: installable build',
+		d: 'an apk on a github release, or a store listing',
 		step: 'Publish an installable build',
-		fix: 'play store / app store / testflight link, or a signed apk/ipa with sideload instructions in the README'
+		fix: 'upload a release apk to a github release (a debug signature is fine) or link the play store listing. also note the minSdk, the permissions the app asks for, and that “install from unknown sources” must be allowed. google drive apks get rejected'
+	},
+	sub_ios_demo_video: {
+		t: 'ios app: demo video in the README',
+		d: 'reviewers can’t install unsigned builds, so the video is how they see it',
+		step: 'Record a demo video and link it in the README',
+		fix: 'record a screen capture of the app running, host it (youtube, vimeo…) and embed or link it in the README — also make sure the repo has the full xcode project so it can be run in the simulator'
+	},
+	sub_python_binary: {
+		t: 'python: compiled binary on a release page',
+		d: 'reviewers won’t install python or pip your dependencies',
+		step: 'Ship a compiled binary (PyInstaller etc.)',
+		fix: 'build with pyinstaller (or nuitka, py2app, cx_Freeze…) on each os you support and upload the zips to a github release — a raw .py file is an automatic rejection. if it’s a web app, it belongs on a host like vercel instead'
+	}
+} as const;
+
+/* ─── extra detail for rows whose wording depends on what was found ─── */
+export const checkNotes = {
+	sub_cli_pkg_only: {
+		d: 'found a package host listing, but no compiled binary on a release',
+		fix: 'also cut a github release with a compiled binary per os and link it in the README'
+	},
+	sub_mobile_dist_none: {
+		d: 'the latest release has no apk attached',
+		fix: 'attach the release apk to a github release (a debug signature is fine)'
+	},
+	sub_python_binary_none: {
+		d: 'the latest release has no compiled binary attached',
+		fix: 'attach the pyinstaller build for each os to the release'
+	},
+	sub_python_binary_packager: {
+		d: 'packager config found in the repo'
+	},
+	sub_release_unchecked: {
+		d: 'couldn’t check releases automatically — make sure a compiled binary is attached to a github release'
 	}
 } as const;
 

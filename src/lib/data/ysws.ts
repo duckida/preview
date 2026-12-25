@@ -10,6 +10,8 @@ import type { Ysws } from '$lib/types';
  *  - minHours: hours-logged threshold preview checks for
  *  - requiresJournal: adds a JOURNAL.md check (e.g. Highway-style)
  *  - shipsFromPreview: turns on the "ship to <ysws>" button
+ *  - usesLapse: hours are tracked with lapse, so JOURNAL.md must carry the
+ *    recording links (no listed program uses this yet)
  */
 export const yswsPrograms: Ysws[] = [
 	{

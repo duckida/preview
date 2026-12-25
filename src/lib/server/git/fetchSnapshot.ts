@@ -24,6 +24,8 @@ const TEXT_NAME_PATTERNS = [
 	/^package\.json$/i,
 	/^journal\.md$/i,
 	/^devlog\.md$/i,
+	/^pyproject\.toml$/i,
+	/^requirements(-[\w.]+)?\.txt$/i,
 	/bom[^\/]*\.(csv|md|tsv|xlsx|ods)$/i,
 	/wiring[^\/]*\.md$/i,
 	/faq\.md$/i

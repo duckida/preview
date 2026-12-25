@@ -28,6 +28,8 @@ export interface Ysws {
 	minHours?: number;
 	/** whether the program requires a JOURNAL.md-style build log */
 	requiresJournal?: boolean;
+	/** hours are tracked with lapse — the journal must link the recordings (no listed program sets this yet) */
+	usesLapse?: boolean;
 	/** set when preview can (or will be able to) submit directly to this program */
 	shipsFromPreview?: boolean;
 	notes?: string;

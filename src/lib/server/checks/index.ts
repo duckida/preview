@@ -2,7 +2,7 @@
  * the pre-review engine: turns a repo snapshot + user inputs into the
  * friendly checklist a first-pass reviewer would otherwise write by hand.
  */
-import { checks as S, report as RS, hoursText } from '$lib/strings';
+import { checks as S, checkNotes as N, report as RS, hoursText } from '$lib/strings';
 import type {
 	CheckGroup,
 	CheckResult,
@@ -15,7 +15,7 @@ import type {
 } from '$lib/types';
 import { isRepoUrl } from '../git/parseUrl';
 import type { ParsedRepoUrl } from '../git/parseUrl';
-import { jevSubtype, SUBTYPE_LABELS } from '../ai/jev';
+import { jevSubtype, SUBTYPE_LABELS, type SubtypeId } from '../ai/jev';
 import { judgeReadme } from '../ai/readmeJudge';
 import { inferManifest } from '../ai/manifest';
 import { env } from '$env/dynamic/private';
@@ -71,21 +71,53 @@ const RX = {
 	bom: /(^|\/)bom[\w\- ]*\.(csv|tsv|md|xlsx|ods)$/i,
 	pcbSource: /\.(kicad_pro|kicad_pcb|kicad_sch|sch|brd|epro|PrjPcb)$/i,
 	schematicSource: /\.(kicad_sch|sch)$/i,
+	/* a schematic exported for viewing: schematic.pdf, board.sch.png, … */
+	schematicExport: /schemat?ic[^\/]*\.(pdf|png|svg|jpe?g|webp)$|\.sch\.(pdf|png|svg|jpe?g)$/i,
 	gerber: /\.(gbr|gtl|gbl|gts|gbs|gto|gbo|gtp|gbp|gm1|gko|drl)$/i,
-	mesh3d: /\.(stl|3mf|obj)$/i,
-	cadSource: /\.(step|stp|f3d|fcstd|scad)$/i,
+	mesh3d: /\.(stl|3mf|obj|dxf)$/i,
+	cadSource: /\.(step|stp|f3d|fcstd|scad|ipt)$/i,
 	wiring: /wir(ing|e)[^\/]*\.(png|jpe?g|webp|svg|pdf|md)|diagram[^\/]*\.(png|jpe?g|webp|svg|pdf)|\.fzz$/i,
 	firmware: /\.(ino|uf2)$|(^|\/)(firmware|fw|src)\/[^\/]*\.(c|cpp|h|hpp|py)$|platformio\.ini$|esphome[^\/]*\.ya?ml$/i,
 	journal: /^(journal|devlog|log)\.(md|txt)$/i,
 	readmeImageMd: /!\[[^\]]*\]\((?!https?:\/\/[^)]*badge)[^)]+\)/i,
-	readmeImageHtml: /<img\b[^>]*\bsrc\s*=\s*["'](?!https?:\/\/[^"']*(?:badge|shields\.io))[^"']+["']/i
+	readmeImageHtml: /<img\b[^>]*\bsrc\s*=\s*["'](?!https?:\/\/[^"']*(?:badge|shields\.io))[^"']+["']/i,
+	/* platform markers (used once jev says "mobile app" / "desktop app") */
+	ios: /\.xcodeproj\/|\.xcworkspace\/|\.swift$|\.xcconfig$|(^|\/)(Podfile|Package\.swift)$|Info\.plist$/i,
+	android: /AndroidManifest\.xml$|(^|\/)build\.gradle(\.kts)?$/,
+	/* python */
+	pyManifest: /(^|\/)(requirements(-[\w.]+)?\.txt|pyproject\.toml|setup\.py|Pipfile|setup\.cfg)$/,
+	pyPackager: /pyinstaller|py2app|nuitka|cx_?freeze|briefcase/i,
+	pyWebDeploy:
+		/(^|\/)(vercel\.json|netlify\.toml|Procfile|runtime\.txt|fly\.toml|render\.yaml|nixpacks\.toml)$|(^|\/)(manage|wsgi|asgi)\.py$/,
+	/* a video link, wherever we need "is there a demo recording?" */
+	videoLink: /youtube\.com|youtu\.be|vimeo\.com|loom\.com|streamable\.com|\.(mp4|mov|webm)(\?|#|\)|\s|$)/i
 };
+
+// app-server frameworks only: generic http libs (aiohttp, starlette…) are just as
+// common in clis, and a dockerfile alone doesn't make something a web app
+const PY_WEB_FRAMEWORK =
+	/\b(flask|fastapi|django|streamlit|uvicorn|gunicorn|nicegui|gradio|reflex|solara|litestar|dash)\b/i;
 
 /* ── demo url classification ──────────────────────────────────────── */
 
 const SLOW_HOSTS = ['streamlit.app', 'onrender.com', 'render.com'];
 const VIDEO_HOSTS = ['youtube.com', 'youtu.be', 'vimeo.com', 'loom.com'];
 const BAD_VIDEO_HOSTS = ['drive.google.com', 'docs.google.com'];
+/** tunnels into the author's own machine — gone as soon as their laptop sleeps */
+const TUNNEL_HOSTS = [
+	'ngrok.io',
+	'ngrok-free.app',
+	'ngrok.dev',
+	'bore.pub',
+	'trycloudflare.com',
+	'cfargotunnel.com',
+	'localtunnel.me',
+	'loca.lt',
+	'serveo.net',
+	'pagekite.me',
+	'pinggy.io',
+	'zrok.io'
+];
 
 function hostOf(url: string | null): string | null {
 	if (!url) return null;
@@ -98,6 +130,35 @@ function hostOf(url: string | null): string | null {
 
 function hostMatches(host: string | null, list: string[]): boolean {
 	return !!host && list.some((h) => host === h || host.endsWith(`.${h}`));
+}
+
+/** localhost / loopback / LAN addresses — only reachable from the author's own network */
+function isLocalHost(host: string | null): boolean {
+	if (!host) return false;
+	if (host === 'localhost' || host.endsWith('.localhost')) return true;
+	if (host === '[::1]' || host === '0.0.0.0' || /\.local$|\.internal$|\.arpa$/.test(host)) return true;
+	return /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+}
+
+type DemoHostWhy = 'local' | 'tunnel' | 'vercel' | 'drive' | 'slow' | 'video';
+
+function classifyDemoHost(
+	url: string,
+	type: ProjectType,
+	subtype: SubtypeId | null
+): { severity: CheckSeverity; why?: DemoHostWhy } {
+	const host = hostOf(url);
+	const isVideo =
+		hostMatches(host, VIDEO_HOSTS) || /\.(mp4|mov|webm|gif)(\?|#|$)/i.test(url);
+	if (isLocalHost(host)) return { severity: 'fail', why: 'local' };
+	if (hostMatches(host, TUNNEL_HOSTS)) return { severity: 'fail', why: 'tunnel' };
+	// vercel.com/<you>/<project> is the dashboard; the site lives on *.vercel.app
+	if (host === 'vercel.com' || host?.endsWith('.vercel.com')) return { severity: 'fail', why: 'vercel' };
+	if (hostMatches(host, BAD_VIDEO_HOSTS)) return { severity: 'warn', why: 'drive' };
+	if (hostMatches(host, SLOW_HOSTS)) return { severity: 'warn', why: 'slow' };
+	// ios builds can't be installed by reviewers, so a video *is* the demo there
+	if (isVideo && type === 'software' && subtype !== 'mobile-app') return { severity: 'fail', why: 'video' };
+	return { severity: 'pass' };
 }
 
 async function demoReachable(url: string): Promise<'ok' | 'blocked' | 'down'> {
@@ -249,6 +310,14 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 			out.push(r);
 		}
 
+		// "README appears to have been written by AI" is a top rejection reason — only the llm judges it
+		if (judge?.aiWritten != null) {
+			input.onLog?.(`readme looks ai-written: ${judge.aiWritten}`);
+			out.push(
+				result('readme_ai_written', 'readme', judge.aiWritten ? 'warn' : 'pass', undefined, judged)
+			);
+		}
+
 		// hardware readmes document the build elsewhere (wiring diagrams / photos), no run steps needed
 		if (type === 'software') {
 			const hasSetup = judge ? judge.hasSetupSteps >= 0.65 : heuristicSetup;
@@ -282,20 +351,15 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 		if (isRepoUrl(demoUrl, parsed)) out.push(result('demo_is_not_repo', 'demo', 'fail'));
 		else out.push(result('demo_is_not_repo', 'demo', 'pass'));
 
-		const host = hostOf(demoUrl);
-		const isVideo = hostMatches(host, VIDEO_HOSTS) || /\.(mp4|mov|webm|gif)(\?|#|$)/i.test(demoUrl);
-		if (hostMatches(host, BAD_VIDEO_HOSTS)) {
-			out.push(result('demo_host_allowed', 'demo', 'warn'));
-		} else if (hostMatches(host, SLOW_HOSTS)) {
-			out.push(result('demo_host_allowed', 'demo', 'warn'));
-		} else if (isVideo && type === 'software') {
-			out.push({
-				...result('demo_host_allowed', 'demo', 'fail'),
-				detail: 'video demos aren’t accepted as the playable link for software projects'
-			});
-		} else {
-			out.push(result('demo_host_allowed', 'demo', 'pass'));
+		const verdict = classifyDemoHost(demoUrl, type, subtype?.subtype ?? null);
+		const hostRow = result('demo_host_allowed', 'demo', verdict.severity);
+		const why = verdict.why ? (S.demo_host_allowed as unknown as { why: Record<string, { d: string; fix: string }> }).why[verdict.why] : null;
+		if (why) {
+			hostRow.detail = why.d;
+			if (hostRow.fix) hostRow.fix = why.fix;
 		}
+		input.onLog?.(`demo host: ${hostOf(demoUrl)} → ${verdict.why ?? 'ok'}`);
+		out.push(hostRow);
 
 		const reach = await demoReachable(demoUrl);
 		input.onLog?.(`demo: ${demoUrl} → ${reach}`);
@@ -328,6 +392,24 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 				...result('hw_schematic', 'hardware', 'warn'),
 				detail: 'found gerber exports but no editable pcb project files'
 			});
+		else out.push(result('hw_schematic', 'hardware', 'fail'));
+
+		// a designed pcb should also ship the fabrication files, not only the sources
+		if (hasPcb) {
+			if (has(RX.gerber)) out.push(result('hw_gerbers', 'hardware', 'pass'));
+			else out.push(result('hw_gerbers', 'hardware', 'warn'));
+
+			// reviewers shouldn't need a cad tool to read the schematic: an exported
+			// pdf/image works, and so does a kicanvas link in the README
+			const kicanvas = /kicanvas\.org/i.test(snapshot.readme?.text ?? '');
+			if (kicanvas || has(RX.schematicExport)) {
+				out.push(
+					kicanvas && !has(RX.schematicExport)
+						? { ...result('hw_schematic_viewable', 'hardware', 'pass'), detail: S.hw_schematic_viewable.kicanvas }
+						: result('hw_schematic_viewable', 'hardware', 'pass')
+				);
+			} else out.push(result('hw_schematic_viewable', 'hardware', 'warn'));
+		}
 
 		const rxWiring = find(RX.wiring);
 		const wiring = rxWiring ?? manifest?.wiring ?? null;
@@ -357,12 +439,23 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 		if (ysws?.requiresJournal) {
 			const rxJournal = find(RX.journal);
 			const journal = rxJournal ?? manifest?.journal ?? null;
-			if (journal) out.push(result('hw_journal', 'ysws', 'pass', undefined, llmTag(!rxJournal)));
-			else out.push(result('hw_journal', 'ysws', 'fail'));
+			if (journal) {
+				out.push(result('hw_journal', 'ysws', 'pass', undefined, llmTag(!rxJournal)));
+				// lapse-tracked programs verify hours through the recordings linked in the journal
+				if (ysws.usesLapse) {
+					const text = snapshot.files.find((f) => f.path === journal)?.text ?? '';
+					if (/lapse\.hackclub\.com/i.test(text)) out.push(result('hw_journal_recordings', 'ysws', 'pass'));
+					else out.push(result('hw_journal_recordings', 'ysws', 'warn'));
+				}
+			} else out.push(result('hw_journal', 'ysws', 'fail'));
 		}
 	}
 
 	/* software subtype requirements (package hosts, stores, releases, invite links) */
+	// one github releases lookup per run, shared by every check that needs it
+	let releaseInfo: Promise<ReleaseInfo> | null = null;
+	const releases = () => (releaseInfo ??= getReleases(parsed));
+
 	if (type === 'software' && subtype && snapshot.readme) {
 		const readmeText = snapshot.readme.text;
 		const PACKAGE_HOST = /npmjs\.com\/package\/|pypi\.org\/project\/|crates\.io\/crates\/|rubygems\.org\/gems\/|pkg\.go\.dev\/|packagist\.org\/packages\/|hub\.docker\.com\/r\/|nuget\.org\/packages\/|brew\.sh|apps\.apple\.com|play\.google\.com/i;
@@ -373,26 +466,27 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 
 		switch (subtype.subtype) {
 			case 'desktop-app': {
-				if (PACKAGE_HOST.test(readmeText)) {
-					out.push(result('sub_desktop_release', 'software', 'pass'));
-				} else {
-					const rel = await findReleaseBinaries(parsed);
-					if (rel === true) out.push(result('sub_desktop_release', 'software', 'pass'));
-					else if (rel === null)
-						out.push({
-							...result('sub_desktop_release', 'software', 'note'),
-							detail: 'not a github repo — can’t check releases; make sure a build link exists'
-						});
-					else out.push(result('sub_desktop_release', 'software', 'warn'));
-				}
+				const rel = await releases();
+				if (PACKAGE_HOST.test(readmeText)) out.push(result('sub_desktop_release', 'software', 'pass'));
+				else if (rel.state === 'binaries') out.push(result('sub_desktop_release', 'software', 'pass'));
+				else if (rel.state === 'unknown')
+					out.push({ ...result('sub_desktop_release', 'software', 'note'), detail: N.sub_release_unchecked.d });
+				else out.push(result('sub_desktop_release', 'software', 'fail'));
+
+				// windows blocks unsigned .exe files, macos blocks unsigned .app bundles — say how to get past it
+				const notesOs = /(windows|macos|mac os|ubuntu|debian|linux|\.net (framework|runtime|[0-9])|visual c\+\+|webkit2?gtk)/i.test(readmeText);
+				const notesFirstRun = /(unblock|smart ?screen|more info|run anyway|right[- ]?click|gatekeeper|unidentified developer|open anyway|chmod \+x|xattr)/i.test(readmeText);
+				out.push(
+					result('sub_desktop_run_notes', 'software', notesOs && notesFirstRun ? 'pass' : 'warn')
+				);
 				break;
 			}
 			case 'game': {
 				if (ITCH.test(readmeText)) out.push(result('sub_game_release', 'software', 'pass'));
 				else {
-					const rel = await findReleaseBinaries(parsed);
-					if (rel === true) out.push(result('sub_game_release', 'software', 'pass'));
-					else if (rel === null)
+					const rel = await releases();
+					if (rel.state === 'binaries') out.push(result('sub_game_release', 'software', 'pass'));
+					else if (rel.state === 'unknown')
 						out.push({
 							...result('sub_game_release', 'software', 'note'),
 							detail: 'not a github repo — can’t check releases; make sure a playable build exists'
@@ -402,12 +496,16 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 				break;
 			}
 			case 'cli-tool': {
-				if (PACKAGE_HOST.test(readmeText)) out.push(result('sub_cli_pkg', 'software', 'pass'));
-				else {
-					const rel = await findReleaseBinaries(parsed);
-					if (rel === true) out.push(result('sub_cli_pkg', 'software', 'pass'));
-					else out.push(result('sub_cli_pkg', 'software', 'warn'));
-				}
+				// a cli ships as a compiled binary on a release page; a package-host
+				// listing alone is a start, but reviewers still want the binary
+				const rel = await releases();
+				const binary = rel.assets.some((n) => BINARY_ASSET.test(n) || !/\.[a-z0-9]{1,5}$/i.test(n));
+				if (binary) out.push(result('sub_cli_pkg', 'software', 'pass'));
+				else if (PACKAGE_HOST.test(readmeText))
+					out.push({ ...result('sub_cli_pkg', 'software', 'warn'), ...withNote(N.sub_cli_pkg_only) });
+				else if (rel.state === 'unknown')
+					out.push({ ...result('sub_cli_pkg', 'software', 'note'), detail: N.sub_release_unchecked.d });
+				else out.push(result('sub_cli_pkg', 'software', 'fail'));
 				break;
 			}
 			case 'library':
@@ -419,9 +517,66 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 			case 'chat-bot':
 				out.push(result('sub_bot_link', 'software', BOT_LINK.test(readmeText) ? 'pass' : 'warn'));
 				break;
-			case 'mobile-app':
-				out.push(result('sub_mobile_dist', 'software', MOBILE_STORE.test(readmeText) ? 'pass' : 'warn'));
+			case 'mobile-app': {
+				const ios = has(RX.ios);
+				// without platform markers, keep the store/apk check rather than guessing
+				const android = has(RX.android) || !ios;
+				if (android) {
+					const rel = await releases();
+					if (MOBILE_STORE.test(readmeText) || rel.assets.some((n) => /\.(apk|aab)$/i.test(n)))
+						out.push(result('sub_mobile_dist', 'software', 'pass'));
+					else if (rel.state === 'unknown')
+						out.push({ ...result('sub_mobile_dist', 'software', 'note'), detail: N.sub_release_unchecked.d });
+					else if (rel.state === 'no-binaries')
+						out.push({ ...result('sub_mobile_dist', 'software', 'fail'), ...withNote(N.sub_mobile_dist_none) });
+					else out.push(result('sub_mobile_dist', 'software', 'fail'));
+				}
+				// reviewers can't install unsigned ios builds, so a video is the only way they see it
+				if (ios)
+					out.push(
+						result('sub_ios_demo_video', 'software', RX.videoLink.test(readmeText) ? 'pass' : 'fail')
+					);
 				break;
+			}
+		}
+	}
+
+	/* python: reviewers won't install python or pip dependencies, so a standalone
+	 * script, cli or desktop app must ship a compiled binary (pyinstaller, nuitka…).
+	 * a python *web* app is "web playable" — it lives on a host and is exempt. */
+	if (type === 'software' && snapshot.readme && isPythonProject(snapshot)) {
+		// a library ships to pypi, a bot/extension/mobile app isn't a thing you compile & double-click
+		const exemptSubtype =
+			subtype !== null &&
+			(['library', 'browser-extension', 'chat-bot', 'mobile-app'] as SubtypeId[]).includes(
+				subtype.subtype
+			);
+		const exemptReason =
+			subtype?.subtype === 'web-app'
+				? 'jev: web app'
+				: isPythonWeb(snapshot)
+					? 'web framework / web deploy config'
+					: exemptSubtype
+						? `jev: ${SUBTYPE_LABELS[subtype!.subtype]}`
+						: null;
+		if (exemptReason) {
+			input.onLog?.(`python project → compiled-binary check skipped (${exemptReason})`);
+		} else {
+			const packager = paths.find((p) => RX.pyPackager.test(p) || /\.spec$/i.test(p));
+			const rel = await releases();
+			input.onLog?.(
+				`python project → release: ${rel.state}${rel.assets.length ? ` (${rel.assets.slice(0, 3).join(', ')})` : ''}${packager ? ` · packager config: ${packager}` : ''}`
+			);
+			if (rel.state === 'binaries')
+				out.push({
+					...result('sub_python_binary', 'software', 'pass'),
+					detail: packager ? `${N.sub_python_binary_packager.d}: ${packager.split('/').pop()}` : undefined
+				});
+			else if (rel.state === 'no-binaries')
+				out.push({ ...result('sub_python_binary', 'software', 'fail'), ...withNote(N.sub_python_binary_none) });
+			else if (rel.state === 'unknown')
+				out.push({ ...result('sub_python_binary', 'software', 'note'), detail: N.sub_release_unchecked.d });
+			else out.push(result('sub_python_binary', 'software', 'fail'));
 		}
 	}
 
@@ -496,9 +651,28 @@ function buildSubtypeState(snapshot: RepoSnapshot): Record<string, unknown> {
 	return { repo: snapshot.label, totalFiles: paths.length, topLevel, extensions, notable, signals };
 }
 
-/** github-only (cheap): does any recent release carry installable binaries? */
-async function findReleaseBinaries(parsed: ParsedRepoUrl): Promise<boolean | null> {
-	if (parsed.host !== 'github.com' && parsed.host !== 'www.github.com') return null;
+/* ── release assets ───────────────────────────────────────────────── */
+
+interface ReleaseInfo {
+	/** binaries: a release carries an installable build; no-binaries: releases exist but carry no build; none: no releases; unknown: the host couldn't tell us */
+	state: 'binaries' | 'no-binaries' | 'none' | 'unknown';
+	/** asset names that look like builds (source archives excluded) */
+	assets: string[];
+}
+
+/** asset names that are installable builds rather than source archives */
+const BINARY_ASSET = /\.(exe|msi|msix|dmg|pkg|appimage|deb|rpm|zip|tar\.gz|tgz|gz|7z|apk|aab|jar|whl|run|bin)$/i;
+const SOURCE_ASSET = /(source|src)[-_./]/i;
+
+/** copy from checkNotes onto a row (detail + optional fix) */
+function withNote(n: { d: string; fix?: string }): { detail: string; fix?: string } {
+	return n.fix ? { detail: n.d, fix: n.fix } : { detail: n.d };
+}
+
+/** github-only (cheap): do the recent releases carry installable builds? */
+async function getReleases(parsed: ParsedRepoUrl): Promise<ReleaseInfo> {
+	if (parsed.host !== 'github.com' && parsed.host !== 'www.github.com')
+		return { state: 'unknown', assets: [] };
 	try {
 		const headers: Record<string, string> = {
 			'user-agent': 'preview.hackclub.tools (sveltekit)',
@@ -509,17 +683,47 @@ async function findReleaseBinaries(parsed: ParsedRepoUrl): Promise<boolean | nul
 			`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/releases?per_page=5`,
 			{ headers, signal: AbortSignal.timeout(8000) }
 		);
-		if (!res.ok) return null;
+		if (!res.ok) {
+			if (res.status === 403 || res.status === 429)
+				console.warn('[releases] github api rate-limited — release check skipped (set GITHUB_TOKEN)');
+			return { state: 'unknown', assets: [] };
+		}
 		const releases = await res.json();
-		if (!Array.isArray(releases) || releases.length === 0) return false;
-		return releases.some(
-			(r: any) =>
-				Array.isArray(r?.assets) &&
-				r.assets.some((a: any) => /\.(exe|msi|dmg|pkg|appimage|deb|rpm|zip|apk|ipa|jar)$/i.test(String(a?.name ?? '')))
+		if (!Array.isArray(releases) || releases.length === 0) return { state: 'none', assets: [] };
+		const assets = releases.flatMap((r: any) =>
+			Array.isArray(r?.assets) ? r.assets.map((a: any) => String(a?.name ?? '')) : []
 		);
+		const builds = assets.filter((n) => BINARY_ASSET.test(n) && !SOURCE_ASSET.test(n));
+		return { state: builds.length > 0 ? 'binaries' : 'no-binaries', assets: builds };
 	} catch {
-		return null;
+		return { state: 'unknown', assets: [] };
 	}
+}
+
+/* ── python detection ─────────────────────────────────────────────── */
+
+/** a mostly-python project (a node/rust/… app with a stray .py script isn't one) */
+function isPythonProject(snapshot: RepoSnapshot): boolean {
+	const paths = snapshot.files.map((f) => f.path);
+	const pyFiles = paths.filter((p) => /\.py$/i.test(p)).length;
+	if (pyFiles === 0) return false;
+	if (paths.some((p) => RX.pyManifest.test(p))) return true;
+	const otherRootManifest = paths.some((p) =>
+		/^(package\.json|Cargo\.toml|go\.mod|pom\.xml|build\.gradle(\.kts)?|pubspec\.yaml|Gemfile|composer\.json)$/i.test(
+			p
+		)
+	);
+	return pyFiles >= 3 && !otherRootManifest;
+}
+
+/** flask/fastapi/django/streamlit/… — a python backend is a web app, not a script to compile */
+function isPythonWeb(snapshot: RepoSnapshot): boolean {
+	if (snapshot.files.some((f) => RX.pyWebDeploy.test(f.path))) return true;
+	const deps = snapshot.files
+		.filter((f) => f.text && RX.pyManifest.test(f.path))
+		.map((f) => f.text!)
+		.join('\n');
+	return PY_WEB_FRAMEWORK.test(deps);
 }
 
 export function buildReport(
