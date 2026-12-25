@@ -306,6 +306,8 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 			if (missingOf('description').length) {
 				r.detail = `${judged} · missing: ${missingOf('description').join(', ')}`;
 				r.fix = `add to the README: ${missingOf('description').join(', ')}`;
+				// the headline row already asks for exactly these — don't repeat it in "what to do next"
+				if (!detailed) r.step = r.fix = undefined;
 			}
 			out.push(r);
 		}
@@ -327,17 +329,29 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 				if (missingOf('setup').length) {
 					r.detail = `${judged} · missing: ${missingOf('setup').join(', ')}`;
 					r.fix = `add to the README: ${missingOf('setup').join(', ')}`;
+				// the headline row already asks for exactly these — don't repeat it in "what to do next"
+				if (!detailed) r.step = r.fix = undefined;
 				}
 				out.push(r);
 			}
 		}
 
-		if (
+		const readmeHasImage =
 			RX.readmeImageMd.test(readme.text) ||
 			RX.readmeImageHtml.test(readme.text) ||
-			snapshot.files.some((f) => /\.(png|jpe?g|webp|gif)$/i.test(f.path))
-		)
-			out.push(result('readme_has_media', 'readme', 'pass'));
+			snapshot.files.some((f) => /\.(png|jpe?g|webp|gif)$/i.test(f.path));
+		// the llm names missing screenshots/photos in its own words; match any of them
+		const mediaMissing = missingAll.filter((m) =>
+			/\b(screenshots?|photos?|images?|pictures?|gifs?|videos?|renders?|media)\b/i.test(m)
+		);
+		if (mediaMissing.length) {
+			// keep the row in the checklist, but when the headline row already lists the
+			// missing screenshots, don't ask for them a second time under "what to do next"
+			const r = result('readme_has_media', 'readme', readmeHasImage ? 'pass' : 'warn');
+			r.detail = `${judged} · missing: ${mediaMissing.join(', ')}`;
+			if (!detailed) r.step = r.fix = undefined;
+			out.push(r);
+		} else if (readmeHasImage) out.push(result('readme_has_media', 'readme', 'pass'));
 		else out.push(result('readme_has_media', 'readme', 'warn'));
 	}
 
