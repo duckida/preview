@@ -1,4 +1,4 @@
-import type { Ysws, CheckSeverity, RepoSnapshot } from '$lib/types';
+import type { CheckSeverity } from '$lib/types';
 
 /**
  * ─────────────────────────────────────────────────────────────────────────
@@ -8,51 +8,45 @@ import type { Ysws, CheckSeverity, RepoSnapshot } from '$lib/types';
  */
 
 export const app = {
-	name: 'preview',
-	// set to null to hide
-	tagline: 'pre-review for hack club shippers'
+	name: 'preview'
 } as const;
 
 export const nav = {
-	newCheck: 'new check',
-	github: 'github'
+	newCheck: 'new check'
 } as const;
 
 export const home = {
 	heroTitle: 'preview',
 	heroLead:
-		'link your repo, get a friendly checklist of what a reviewer would flag — before you ship.',
-	repoLabel: 'Repository URL',
-	repoPlaceholder: 'https://github.com/you/your-project',
-	repoHint: 'github, gitlab, bitbucket, codeberg, gitea… any public git host',
-	demoLabel: 'Demo URL (optional)',
+		'add your project details to get a checklist of what a reviewer would flag',
+	repoLabel: 'Code repo URL',
+	repoPlaceholder: 'https://github.com/duckida/chessboard',
+	repoHint: 'github, gitlab, bitbucket, codeberg, gitea, hc git… any public git host',
+	demoLabel: 'Demo URL',
 	demoPlaceholder: 'https://your-demo.vercel.app',
-	demoHint: 'playable link, hosted build, or — for hardware — a demo video',
+	demoHint: 'playable link, released build, or demo video (hardware)',
 	typeLabel: 'Project type',
 	typeHardware: 'hardware',
 	typeSoftware: 'software',
 	yswsLabel: 'Select YSWS (optional)',
 	yswsNone: 'not sure yet / not listed',
-	yswsHint: 'tailors the checklist to the program’s rules',
+	yswsHint: 'checks against the specific rules',
 	hackatimeLabel: 'Select hackatime project(s) (optional)',
-	hackatimeHint: 'so preview can check your logged hours',
 	hackatimeConnect: 'connect hackatime',
 	hackatimeConnected: (vars: { username: string }) => `connected as @${vars.username}`,
 	hackatimeDisconnect: 'disconnect',
 	hackatimeNotConfigured:
-		'hackatime login isn’t configured on this instance yet (missing HACKATIME_CLIENT_ID)',
+		'hackatime login isn’t configured, please contact @nirvaannn',
 	hackatimeProjectsNone: 'no hackatime projects found on your account yet',
 	hackatimeSelected: (n: number) => (n === 1 ? '1 project selected' : `${n} projects selected`),
 	hackatimePickNone: 'no projects selected',
-	mustConnect: 'link hackatime first — hours are half the review!',
+	mustConnect: 'please link hackatime first',
 	submit: 'GO!',
-	loading: 'fetching your repo and running checks…',
-	loadingHint: 'first-time fetches of big repos can take a few seconds',
 	howItWorksTitle: 'how it works',
 	howItWorks: [
-		'preview reads your public repo (nothing is stored)',
-		'it runs the same checks a first reviewer runs: README, demo link, commit history, BOM, wiring diagrams…',
-		'you fix the flags, press re-check, then ship'
+		'preview reads your public repo & demo',
+		'it runs the same checks a first reviewer runs: README, demo link, files, and hackatime…',
+		'fix the problems, re-check, and ship it!'
 	]
 } as const;
 
@@ -61,23 +55,21 @@ export const report = {
 	headlineReady: 'ready to ship!',
 	headlineAlmost: 'almost ready to ship',
 	headlineNeedsWork: 'needs a bit of work',
-	sublineReady: 'no blockers found — sail on, shipper ⛵',
+	sublineReady: 'go for it!',
 	sublineAlmost: 'a few quick improvements and you’re good to go',
-	sublineNeedsWork: 'fix the flags below, then re-check',
+	sublineNeedsWork: 'fix the flags then re-check',
 	recheck: 're-check',
-	editInputs: 'edit inputs',
+	editInputs: 'edit details',
 	back: '← back',
 	nextSteps: 'what to do next',
-	nextStepsEmpty: 'nothing left here — ship it! ⛵',
+	nextStepsEmpty: 'nothing left here, time to ship it!',
 	shipButton: (ysws: string) => `ship to ${ysws} →`,
-	shipUnavailable:
-		'direct shipping from preview isn’t available for this program yet — copy the checklist and ship as usual',
 	shipPlaceholder:
 		'“ship to ysws” is wired up for programs that expose a submission API. yours isn’t hooked up yet.',
 	sections: {
 		repo: 'your repo',
 		readme: 'readme',
-		demo: 'demo & playable link',
+		demo: 'demo/playable link',
 		hardware: 'hardware',
 		software: 'software',
 		hackatime: 'hackatime hours',
@@ -93,33 +85,30 @@ export const report = {
 		pass: 'pass',
 		warn: 'improve',
 		fail: 'fix',
-		note: 'note'
+		note: 'tip'
 	} as Record<CheckSeverity, string>,
-	hoursBreakdown: (parts: string[]) => parts.join(' · '),
 	hoursSourceHackatime: 'hackatime',
 	judgedByLlm: 'judged by llm',
 	judgedByJev: 'judged by jev',
-	judgedByHeuristics: 'judged by heuristics (no ai token set)',
+	judgedByHeuristics: 'judged by heuristics',
 	mappedByLlm: 'mapped by llm',
 	checking: 'checking your project…',
-	terminal: 'developer terminal',
+	terminal: 'debug logs',
 	debugLogs: 'debug logs',
-	terminalEmpty: '(waiting for log lines…)',
-	noJsHint: 'the live check view needs javascript enabled',
+	terminalEmpty: '(waiting for log…)',
+	noJsHint: 'please enable javascript!',
 	stageLabels: {
-		fetch: 'fetching the repo',
-		ai: 'ai: mapping the tree',
+		fetch: 'fetching your repo',
+		ai: 'mapping file tree',
 		repo: 'checking repo basics',
 		readme: 'judging the readme',
-		demo: 'pinging the demo link',
+		demo: 'testing the demo link',
 		build: 'checking build files',
-		hackatime: 'checking hackatime hours',
+		hackatime: 'scanning hackatime hours',
 		wrap: 'wrapping up'
 	} as Record<string, string>,
 	noRepoErrorTitle: 'couldn’t read your repo',
-	noRepoErrorHint: 'is it public? check the url. private repos can’t be pre-reviewed.',
-	genericErrorTitle: 'something broke while checking',
-	genericErrorHint: 'try re-checking in a moment — large or slow hosts occasionally time out'
+	noRepoErrorHint: 'is it public? check the url; private repos can’t be shipped.'
 } as const;
 
 /* ─── individual checks ─────────────────────────────────────────────────
@@ -131,18 +120,18 @@ export const checks = {
 	repo_accessible: {
 		t: 'repo is public & readable',
 		d: 'anyone should be able to open your code link without logging in',
-		fix: 'the repo couldn’t be fetched — make it public, or fix the url'
+		fix: `make sure your repo URL is correct, and that it's public!`
 	},
 	multiple_commits: {
-		t: 'commit history tells the story',
+		t: 'commited often',
 		d: 'reviewers like seeing the project grow over multiple commits',
-		step: 'Commit as you go',
-		fix: 'a single squashed commit for many hours of work raises eyebrows — commit as you go next time'
+		step: 'in the future, commit as you go',
+		fix: 'try and commit as you finish different stages of the project, so reviewers can see your journey'
 	},
 	gitignore_present: {
 		t: '.gitignore present',
 		d: 'keeps junk out of the repo',
-		fix: 'add a .gitignore for your stack (gitignore.io makes one in seconds)'
+		fix: 'add a .gitignore for your stack'
 	},
 	root_not_cluttered: {
 		t: 'files are organized',
@@ -153,10 +142,10 @@ export const checks = {
 	},
 	no_junk_files: {
 		t: 'no junk committed',
-		d: 'node_modules, .DS_Store, editor folders etc.',
+		d: 'node_modules, .DS_Store, etc.',
 		step: 'Remove committed junk files',
 		fix: (vars: { files: string }) =>
-			`remove these committed files and ignore them going forward: ${vars.files}`
+			`remove these committed files and gitignore them going forward: ${vars.files}`
 	},
 	no_secrets: {
 		t: 'no secrets committed',
@@ -169,13 +158,13 @@ export const checks = {
 		t: 'README exists',
 		d: 'the first thing every reviewer opens',
 		step: 'Create a README',
-		fix: 'add a README.md: what is this, how to set it up, how to run/play/build it'
+		fix: 'add a README.md that explains what your project is, how it works, setup details, & how to run/play/build it'
 	},
 	readme_detailed: {
 		t: 'README has all the required details',
-		d: 'what it is + how to experience/build it — everything a reviewer needs in one place',
+		d: 'what it is, how it works, setup/build instructions all present!',
 		step: 'Fill in the missing README details',
-		fix: 'cover: what the project is, who it’s for, how to run/build/play it (copy-pasteable steps), plus a screenshot or two'
+		fix: 'add to the readme what the project is, features, how it works, how to run/build/play it, plus images!'
 	},
 	readme_has_description: {
 		t: 'README explains what the project is',
@@ -185,24 +174,24 @@ export const checks = {
 	},
 	readme_has_setup: {
 		t: 'README has setup / run instructions',
-		d: '“how do I experience this?” should be answerable in under 2 minutes',
+		d: 'reviewers & users should know how to use your project!',
 		step: 'Write setup / run instructions',
-		fix: 'add a “how to run” (or “how to build”) section with copy-pasteable steps'
+		fix: 'add a “how to run” (or “how to build”) section with easy to follow steps'
 	},
 	readme_has_media: {
 		t: 'README has images',
-		d: 'screenshots or photos of the thing working',
+		d: 'screenshots or photos of the project working',
 		step: 'Add images to the README',
-		fix: 'drop a screenshot (or a photo, for hardware) into the README — reviewers love proof'
+		fix: 'drop a screenshot/photo into the README'
 	},
 	demo_provided: {
 		t: 'playable / demo link provided',
 		d: 'a shipped project should be experienceable by anyone',
 		step: 'Add a playable / demo link',
-		fix: 'host your project (vercel, nest, itch.io…) or — hardware only — record a quick demo video, then add the link'
+		fix: 'host your project (vercel, nest, itch.io…) or record a demo video (for hardware), then add the link (hosted on Hack Club CDN)'
 	},
 	demo_is_not_repo: {
-		t: 'demo link isn’t just the repo again',
+		t: `demo link isn't the repo`,
 		d: 'a playable link, not the code page',
 		step: 'Point the demo link at something runnable',
 		fix: 'point the demo link at something runnable: a hosted app, a release build, or a real demo video'
@@ -211,13 +200,13 @@ export const checks = {
 		t: 'demo link loads',
 		d: 'checked with an actual request',
 		step: 'Make sure the demo link loads',
-		fix: 'the demo url didn’t load for us — check it in an incognito window (no login walls!)'
+		fix: 'the demo url didn’t load for us — check it (maybe in an incognito window)'
 	},
 	demo_host_allowed: {
 		t: 'demo host is reviewer-friendly',
 		d: 'no 30-second cold starts, no google drive videos',
 		step: 'Move the demo to a reviewer-friendly host',
-		fix: 'streamlit/render cold-start too slowly and drive links are clunky — use vercel/nest/railway for apps, youtube/vimeo for videos'
+		fix: 'use vercel/nest for web apps, hack club cdn for videos'
 	},
 	hw_bom: {
 		t: 'bill of materials present',
