@@ -67,10 +67,18 @@
 		{#each metaBits as bit, i (i)}{#if i > 0}<span style="margin:0 6px">·</span>{/if}{bit}{/each}
 	</p>
 	<div style="display:flex;gap:10px">
-		<a class="btn small" href="/?{searchParams}">{R.editInputs}</a>
-		<button class="btn small" onclick={recheck} disabled={rechecking}>
+		<hc-button variant="secondary" size="sm" href="/?{searchParams}">{R.editInputs}</hc-button>
+		<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+		<hc-button
+			variant="secondary"
+			size="sm"
+			role="button"
+			tabindex="-1"
+			onclick={recheck}
+			disabled={rechecking}
+		>
 			{rechecking ? '…' : `⟳ ${R.recheck}`}
-		</button>
+		</hc-button>
 	</div>
 </header>
 
@@ -101,9 +109,16 @@
 		</div>
 
 		{#if canShip && report.meta.ysws}
-			<button class="btn primary" style="margin-top:16px;width:100%" onclick={() => (showShipNote = !showShipNote)}>
+			<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+			<hc-button
+				style="margin-top:16px;width:100%"
+				role="button"
+				tabindex="-1"
+				arrow
+				onclick={() => (showShipNote = !showShipNote)}
+			>
 				{R.shipButton(report.meta.ysws.name)}
-			</button>
+			</hc-button>
 			{#if showShipNote}
 				<p class="notice" style="margin-top:10px">{R.shipPlaceholder}</p>
 			{/if}

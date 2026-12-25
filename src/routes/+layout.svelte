@@ -1,4 +1,7 @@
 <script lang="ts">
+	import '@hackclub/theme/css';
+	import '@hackclub/theme/components/button';
+	import '@hackclub/theme/components/theme-toggle';
 	import '../app.css';
 	import { app, nav } from '$lib/strings';
 
@@ -10,6 +13,7 @@
 		<a class="brand" href="/">{app.name}</a>
 		<nav>
 			<a href="/">{nav.newCheck}</a>
+			<hc-theme-toggle variant="icon"></hc-theme-toggle>
 		</nav>
 	</header>
 	{@render children()}

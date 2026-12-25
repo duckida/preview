@@ -14,142 +14,126 @@
 	let selectedHk = $state<string[]>(q.getAll('hk'));
 </script>
 
-<main>
-	<section class="hero card" style="margin-top:14px">
-		<h1 style="font-size:44px;transform:rotate(-1deg)">{home.heroTitle}</h1>
-		<p style="max-width:46ch;margin:8px 0 0">{home.heroLead}</p>
+<main class="home">
+	<section class="home-hero">
+		<h1>{home.heroTitle}</h1>
 	</section>
 
 	{#if data.hkNotice}
 		<p class="notice">hackatime: {data.hkNotice}</p>
 	{/if}
 
-	<form method="get" action="/check" class="card wobble" style="margin-top:20px">
-			<label class="field">
-				<span>{home.repoLabel}</span>
-				<input
-					class="input"
-					name="repo"
-					placeholder={home.repoPlaceholder}
-					required
-					autocomplete="off"
-					bind:value={repoValue}
-				/>
-				<span class="hint">{home.repoHint}</span>
-			</label>
+	<form method="get" action="/check" class="homeform">
+		<div class="homeform-row row-2">
+			<input
+				class="input home-input"
+				name="repo"
+				placeholder={home.repoPlaceholder}
+				required
+				autocomplete="off"
+				aria-label={home.repoLabel}
+				title={home.repoHint}
+				bind:value={repoValue}
+			/>
+			<input
+				class="input home-input"
+				name="demo"
+				placeholder={home.demoPlaceholder}
+				autocomplete="off"
+				aria-label={home.demoLabel}
+				title={home.demoHint}
+				bind:value={demoValue}
+			/>
+		</div>
 
-			<label class="field">
-				<span>{home.demoLabel}</span>
-				<input
-					class="input"
-					name="demo"
-					placeholder={home.demoPlaceholder}
-					autocomplete="off"
-					bind:value={demoValue}
-				/>
-				<span class="hint">{home.demoHint}</span>
-			</label>
-
-			<div style="display:flex;gap:26px;flex-wrap:wrap;align-items:flex-end">
-				<div class="field" style="margin-bottom:0">
-					<span style="display:block;font-size:14px;font-weight:600;margin-bottom:6px"
-						>{home.typeLabel}</span
-					>
-					<div class="segmented">
-						<label>
-							<input type="radio" name="type" value="hardware" bind:group={typeValue} />
-							{home.typeHardware}
-						</label>
-						<label>
-							<input type="radio" name="type" value="software" bind:group={typeValue} />
-							{home.typeSoftware}
-						</label>
-					</div>
-				</div>
-
-				<label class="field" style="margin-bottom:0;min-width:260px">
-					<span>{home.yswsLabel}</span>
-					<select class="input" name="ysws" bind:value={yswsValue}>
-						<option value="">{home.yswsNone}</option>
-						{#each data.yswsPrograms as p}
-							<option value={p.id}>{p.name}</option>
-						{/each}
-					</select>
-					<span class="hint">{home.yswsHint}</span>
-				</label>
-
-				<div class="field" style="margin-bottom:0;width:300px;flex:none">
-					<span style="display:block;font-size:14px;font-weight:600;margin-bottom:6px"
-						>{home.hackatimeLabel}</span
-					>
-					{#if data.hackatime.state === 'connected'}
-						<details class="detailsbox">
-							<summary>
-								{selectedHk.length
-									? home.hackatimeSelected(selectedHk.length)
-									: home.hackatimePickNone}
-							</summary>
-							<div class="dropdown">
-								{#if data.hackatime.projects.length === 0}
-									<p class="hint" style="padding:6px 0">{home.hackatimeProjectsNone}</p>
-								{/if}
-								{#each data.hackatime.projects as p}
-									<label class="row-check">
-										<input
-											type="checkbox"
-											name="hk"
-											value={p.name}
-											checked={selectedHk.includes(p.name)}
-											onchange={(e) => {
-												const el = e.currentTarget;
-												selectedHk = el.checked
-													? [...selectedHk, el.value]
-													: selectedHk.filter((n) => n !== el.value);
-											}}
-										/>
-										{p.name}
-										<span class="hint" style="margin:0 0 0 auto"
-											>{(p.totalSeconds / 3600).toFixed(1)}h</span
-										>
-									</label>
-								{/each}
-							</div>
-						</details>
-						<span class="hint"
-							>{#if data.hackatime.username}{home.hackatimeConnected({
-									username: data.hackatime.username
-								})} ·
-							{/if}<a href="/auth/signout">{home.hackatimeDisconnect}</a></span
-						>
-					{:else if data.hackatime.state === 'configured-logged-out'}
-						<span class="hint">{home.mustConnect}</span>
-					{:else}
-						<span class="hint">{home.hackatimeNotConfigured}</span>
-					{/if}
-				</div>
-			</div>
-
-			<div style="text-align:center;margin-top:26px">
+		<div class="homeform-row row-3">
+			<div class="home-ctl">
 				{#if data.hackatime.state === 'connected'}
-					<button class="btn primary" type="submit" style="font-size:22px;padding:10px 44px"
-						>{home.submit}</button
-					>
+					<details class="detailsbox home-hk">
+						<summary>
+							{selectedHk.length
+								? home.hackatimeSelected(selectedHk.length)
+								: home.hackatimeLabel}
+						</summary>
+						<div class="dropdown">
+							{#if data.hackatime.projects.length === 0}
+								<p class="hint" style="padding:6px 0">{home.hackatimeProjectsNone}</p>
+							{/if}
+							{#each data.hackatime.projects as p}
+								<label class="row-check">
+									<input
+										type="checkbox"
+										name="hk"
+										value={p.name}
+										checked={selectedHk.includes(p.name)}
+										onchange={(e) => {
+											const el = e.currentTarget;
+											selectedHk = el.checked
+												? [...selectedHk, el.value]
+												: selectedHk.filter((n) => n !== el.value);
+										}}
+									/>
+									{p.name}
+									<span class="hint" style="margin:0 0 0 auto">
+										{(p.totalSeconds / 3600).toFixed(1)}h
+									</span>
+								</label>
+							{/each}
+							<div class="hk-foot">
+								{#if data.hackatime.username}connected as @{data.hackatime.username} · {/if}<a
+									href="/auth/signout">{home.hackatimeDisconnect}</a
+								>
+							</div>
+						</div>
+					</details>
 				{:else if data.hackatime.state === 'configured-logged-out'}
-					<a class="btn primary" href="/auth/hackatime?next=/" style="font-size:22px;padding:10px 44px"
-						>{home.hackatimeConnect}</a
-					>
-					<p class="hint" style="margin-top:10px">{home.mustConnect}</p>
+					<hc-button variant="secondary" href="/auth/hackatime?next=/">
+						{home.hackatimeConnect}
+					</hc-button>
 				{:else}
-					<p class="notice">{home.hackatimeNotConfigured}</p>
+					<p class="home-hk-off">{home.hackatimeNotConfigured}</p>
 				{/if}
 			</div>
+
+			<select
+				class="input home-input home-select"
+				name="ysws"
+				aria-label={home.yswsLabel}
+				title={home.yswsHint}
+				bind:value={yswsValue}
+			>
+				<option value="">{home.yswsLabel}</option>
+				{#each data.yswsPrograms as p}
+					<option value={p.id}>{p.name}</option>
+				{/each}
+			</select>
+
+			<div class="segmented home-seg">
+				<label>
+					<input type="radio" name="type" value="hardware" bind:group={typeValue} />
+					{home.typeHardware}
+				</label>
+				<label>
+					<input type="radio" name="type" value="software" bind:group={typeValue} />
+					{home.typeSoftware}
+				</label>
+			</div>
+		</div>
+
+		<div class="home-go">
+			{#if data.hackatime.state === 'connected'}
+				<hc-button type="submit" size="lg" arrow>{home.submit}</hc-button>
+			{:else if data.hackatime.state === 'configured-logged-out'}
+				<p class="hint">{home.mustConnect}</p>
+			{/if}
+		</div>
 	</form>
 
-	<section class="card wobble2" style="margin-top:28px">
-		<h2 style="font-size:20px;transform:rotate(-0.5deg)">{home.howItWorksTitle}</h2>
-		<ol style="margin:10px 0 4px;padding-left:22px">
+	<section class="home-how">
+		<h2>{home.howItWorksTitle}</h2>
+		<ol>
 			{#each home.howItWorks as step}
-				<li style="margin:6px 0">{step}</li>
+				<li>{step}</li>
 			{/each}
 		</ol>
 	</section>

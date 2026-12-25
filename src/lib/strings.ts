@@ -20,10 +20,10 @@ export const home = {
 	heroLead:
 		'add your project details to get a checklist of what a reviewer would flag',
 	repoLabel: 'Code repo URL',
-	repoPlaceholder: 'https://github.com/duckida/chessboard',
+	repoPlaceholder: 'Enter git link here...',
 	repoHint: 'github, gitlab, bitbucket, codeberg, gitea, hc git… any public git host',
 	demoLabel: 'Demo URL',
-	demoPlaceholder: 'https://your-demo.vercel.app',
+	demoPlaceholder: 'Enter demo link here...',
 	demoHint: 'playable link, released build, or demo video (hardware)',
 	typeLabel: 'Project type',
 	typeHardware: 'hardware',

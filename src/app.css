@@ -1,24 +1,39 @@
-/* preview — hand-drawn design system (excalidraw-ish, report-dashboard layout) */
+/* preview — built on the official hack club design system (@hackclub/theme).
+   app.css only adds app-specific components (flags, stats, report layout)
+   on top of the --hc-* tokens; all colors, radii, shadows, fonts and motion
+   come from the design system, so light/dark mode follow automatically. */
 
 :root {
-	--ink: #1e1e1e;
-	--ink-soft: #55534f;
-	--paper: #fffdf8;
-	--blue: #d0ebff;
-	--blue-strong: #74c0fc;
-	--yellow: #fff3bf;
-	--yellow-strong: #fcc419;
-	--green: #b2f2bb;
-	--green-strong: #2b8a3e;
-	--red: #ffc9c9;
-	--red-strong: #c92a2a;
-	--orange: #ffe8cc;
-	--grey: #f1f3f5;
-	--radius-sketch: 255px 15px 225px 15px / 15px 225px 15px 255px;
-	--radius-sketch-2: 15px 255px 15px 225px / 225px 15px 255px 15px;
-	--radius-sketch-3: 20px 265px 20px 235px / 235px 20px 265px 20px;
-	--border: 2px solid var(--ink);
-	--font: 'Shantell Sans', 'Comic Sans MS', cursive;
+	/* semantic aliases onto the design system tokens */
+	--ink: var(--hc-foreground);
+	--ink-soft: var(--hc-muted);
+	--paper: var(--hc-background);
+	--surface: var(--hc-surface);
+	--surface-hover: var(--hc-surface-hover);
+	--line: var(--hc-border);
+	--line-strong: color-mix(in srgb, var(--hc-foreground) 18%, transparent);
+
+	/* severity tints — color-mix keeps them readable in light & dark */
+	--green-tint: color-mix(in srgb, var(--hc-green) 15%, transparent);
+	--green-ink: color-mix(in srgb, var(--hc-green) 55%, var(--hc-foreground));
+	--orange-tint: color-mix(in srgb, var(--hc-orange) 15%, transparent);
+	--orange-ink: color-mix(in srgb, var(--hc-orange) 55%, var(--hc-foreground));
+	--red-tint: color-mix(in srgb, var(--hc-red) 13%, transparent);
+	--red-ink: var(--hc-red-text);
+	--blue-tint: color-mix(in srgb, var(--hc-blue) 13%, transparent);
+	--blue-ink: color-mix(in srgb, var(--hc-blue) 60%, var(--hc-foreground));
+
+	/* red that darkens in light mode and lightens in dark mode */
+	--red-hover: color-mix(in srgb, var(--hc-red) 82%, var(--hc-foreground));
+
+	--border: 1px solid var(--line);
+	--radius: var(--hc-radius-card);
+	--radius-small: var(--hc-radius-lg);
+	--radius-pill: var(--hc-radius-pill);
+	--shadow-card: var(--hc-shadow-card);
+	--shadow-pop: var(--hc-shadow-popover);
+	--font: var(--hc-font-sans);
+	--font-display: var(--hc-font-display);
 }
 
 * {
@@ -29,25 +44,28 @@ html,
 body {
 	margin: 0;
 	padding: 0;
-	background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M0 39.5h40M39.5 0v40' stroke='%23f0ede4' stroke-width='1'/%3E%3C/svg%3E");
+	background: var(--paper);
 	color: var(--ink);
 	font-family: var(--font);
-	font-size: 17px;
-	line-height: 1.45;
+	font-size: var(--hc-text-md);
+	line-height: var(--hc-leading-normal);
 }
 
 a {
 	color: var(--ink);
 	text-decoration: underline;
-	text-decoration-style: wavy;
-	text-decoration-thickness: 1.5px;
+	text-decoration-color: var(--line-strong);
 	text-underline-offset: 3px;
+	transition: color var(--hc-duration-fast) var(--hc-ease-out);
+}
+a:hover {
+	color: var(--red-ink);
 }
 
 h1,
 h2,
 h3 {
-	font-weight: 700;
+	font-weight: var(--hc-weight-bold);
 	margin: 0;
 }
 
@@ -60,89 +78,241 @@ h3 {
 /* nav bar */
 .topnav {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	justify-content: space-between;
 	padding: 22px 0 10px;
 }
 .topnav .brand {
+	font-family: var(--font-display);
 	font-size: 30px;
-	font-weight: 800;
+	font-weight: var(--hc-weight-regular);
 	text-decoration: none;
-	transform: rotate(-1deg);
+	letter-spacing: 0.01em;
 }
-.topnav nav a {
-	margin-left: 18px;
+.topnav .brand:hover {
+	color: var(--red-ink);
+}
+.topnav nav {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+}
+.topnav nav > a {
+	font-size: 15px;
+	font-weight: var(--hc-weight-semibold);
+}
+
+/* display headings on the home page */
+.hero h1,
+.card h2 {
+	font-family: var(--font-display);
+	font-weight: var(--hc-weight-regular);
+	line-height: var(--hc-leading-snug);
+}
+
+/* home page — centered title + minimal airy form (sketch layout) */
+main.home {
+	max-width: 1080px;
+	margin: 0 auto;
+}
+.home-hero {
+	text-align: center;
+	padding: 46px 0 44px;
+}
+.home-hero h1 {
+	margin: 0;
+	font-family: var(--font-display);
+	font-weight: var(--hc-weight-regular);
+	font-size: clamp(60px, 8.5vw, 108px);
+	line-height: 0.95;
+}
+.homeform {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+.homeform-row {
+	display: grid;
+	gap: 18px;
+	align-items: stretch;
+}
+.homeform-row.row-2 {
+	grid-template-columns: 1fr 1fr;
+}
+.homeform-row.row-3 {
+	grid-template-columns: 1fr 1fr 1fr;
+}
+.home-input {
+	height: 60px;
+	padding: 0 24px;
+	font-size: var(--hc-text-md);
+	border-radius: var(--hc-radius-pill);
+	background: var(--paper);
+	text-align: center;
+}
+.home-select {
+	text-align: center;
+	text-align-last: center;
+	padding-right: 24px;
+	cursor: pointer;
+}
+.home-ctl {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+.home-ctl hc-button {
+	width: 100%;
+	--hc-button-height: 60px;
+}
+.home-hk {
+	height: 60px;
+	border-radius: var(--hc-radius-pill);
+	background: var(--paper);
+}
+.home-hk summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 60px;
+	padding: 8px 22px;
+	font-size: 16px;
+	font-weight: var(--hc-weight-regular);
+	line-height: 1.25;
+	list-style: none;
+}
+.home-hk summary::-webkit-details-marker {
+	display: none;
+}
+.home-hk summary::before {
+	content: '▸';
+	font-size: 0.75em;
+	opacity: 0.65;
+	flex: none;
+}
+.home-hk[open] summary::before {
+	content: '▾';
+}
+.home-hk .dropdown {
+	border-radius: var(--radius);
+	padding: 8px 14px;
+}
+.hk-foot {
+	border-top: var(--border);
+	margin-top: 6px;
+	padding: 8px 0 4px;
+	font-size: 13px;
+	color: var(--ink-soft);
+}
+.home-hk-off {
+	margin: 0;
+	text-align: center;
+	font-size: 13px;
+	color: var(--ink-soft);
+	padding: 0 12px;
+}
+.home-seg {
+	display: flex;
+	width: 100%;
+	height: 60px;
+	padding: 5px;
+}
+.home-seg label {
+	flex: 1;
+	display: grid;
+	place-items: center;
+	padding: 0 12px;
+	font-size: 17px;
+	text-align: center;
+}
+.home-go {
+	text-align: center;
+	margin-top: 8px;
+}
+.home-how {
+	max-width: 600px;
+	margin: 68px auto 0;
+	text-align: center;
+	color: var(--ink-soft);
+}
+.home-how h2 {
+	font-family: var(--font-display);
+	font-weight: var(--hc-weight-regular);
+	font-size: 24px;
+	color: var(--ink);
+	margin-bottom: 8px;
+}
+.home-how ol {
+	display: inline-block;
+	text-align: left;
+	margin: 0;
+	padding-left: 20px;
 	font-size: 15px;
 }
+.home-how li {
+	margin: 4px 0;
+}
+@media (max-width: 820px) {
+	.home-hero {
+		padding: 28px 0 26px;
+	}
+	.homeform-row.row-2,
+	.homeform-row.row-3 {
+		grid-template-columns: 1fr;
+	}
+	.home-input,
+	.home-hk,
+	.home-hk summary,
+	.home-seg {
+		height: 54px;
+		min-height: 54px;
+	}
+	.home-ctl hc-button {
+		--hc-button-height: 54px;
+	}
+	.home-how {
+		margin-top: 44px;
+	}
+}
 
-/* sketchy primitives */
+/* cards */
 .card {
-	background: #fff;
+	background: var(--surface);
 	border: var(--border);
-	border-radius: var(--radius-sketch);
-	padding: 18px 20px;
+	border-radius: var(--radius);
+	padding: 20px 22px;
+	box-shadow: var(--shadow-card);
 }
-.card.wobble {
-	border-radius: var(--radius-sketch-2);
-}
+.card.wobble,
 .card.wobble2 {
-	border-radius: var(--radius-sketch-3);
+	border-radius: var(--radius);
 }
 
-.btn {
-	appearance: none;
-	display: inline-block;
-	font-family: var(--font);
-	font-size: 18px;
-	font-weight: 600;
-	border: var(--border);
-	border-radius: var(--radius-sketch-2);
-	background: #fff;
-	color: var(--ink);
-	padding: 8px 26px;
-	cursor: pointer;
-	transition:
-		transform 0.06s ease,
-		background 0.15s ease;
-}
-.btn:hover {
-	background: var(--blue);
-}
-.btn:active {
-	transform: translateY(2px) rotate(-0.5deg);
-}
-.btn.primary {
-	background: var(--blue);
-}
-.btn.primary:hover {
-	background: var(--blue-strong);
-}
-.btn.small {
-	font-size: 14px;
-	padding: 4px 14px;
-}
-.btn.small.active {
-	background: var(--blue);
-	font-weight: 700;
+/* buttons are the official <hc-button> web component; only small layout
+   helpers for it live here */
+hc-button {
+	flex: none;
 }
 
 .input,
 select.input {
 	width: 100%;
 	font-family: var(--font);
-	font-size: 16px;
+	font-size: var(--hc-text-sm);
 	padding: 10px 14px;
-	background: #fff;
+	background: var(--paper);
 	border: var(--border);
-	border-radius: var(--radius-sketch);
+	border-radius: var(--radius-small);
 	color: var(--ink);
 }
 .input::placeholder {
-	color: #a6a29a;
+	color: var(--hc-gray);
 }
 .input:focus {
-	outline: 3px dashed var(--blue-strong);
-	outline-offset: 2px;
+	outline: none;
+	border-color: var(--hc-red);
+	box-shadow: var(--hc-shadow-focus);
 }
 
 label.field {
@@ -152,9 +322,8 @@ label.field {
 label.field > span {
 	display: block;
 	font-size: 14px;
-	font-weight: 600;
+	font-weight: var(--hc-weight-bold);
 	margin-bottom: 6px;
-	transform: rotate(-0.4deg);
 }
 .hint {
 	font-size: 13px;
@@ -165,16 +334,22 @@ label.field > span {
 /* segmented control (hardware / software) */
 .segmented {
 	display: inline-flex;
+	gap: 4px;
+	padding: 4px;
 	border: var(--border);
-	border-radius: var(--radius-sketch-3);
-	overflow: hidden;
-	background: #fff;
+	border-radius: var(--radius-pill);
+	background: var(--surface);
 }
 .segmented label {
-	padding: 8px 22px;
+	padding: 7px 20px;
 	cursor: pointer;
 	font-size: 16px;
-	border-radius: 0;
+	font-weight: var(--hc-weight-semibold);
+	border-radius: var(--radius-pill);
+	color: var(--ink-soft);
+	transition:
+		background var(--hc-duration-fast) var(--hc-ease-out),
+		color var(--hc-duration-fast) var(--hc-ease-out);
 }
 .segmented input {
 	position: absolute;
@@ -182,42 +357,41 @@ label.field > span {
 	pointer-events: none;
 }
 .segmented label:has(input:checked) {
-	background: var(--blue);
-	font-weight: 700;
+	background: var(--hc-red);
+	color: var(--hc-paper);
+	font-weight: var(--hc-weight-bold);
 }
 .segmented label:hover {
-	background: var(--grey);
+	color: var(--ink);
 }
 .segmented label:has(input:checked):hover {
-	background: var(--blue-strong);
+	color: var(--hc-paper);
 }
 
-/* stat tiles */
+/* stat tiles — 120px min keeps all four on one row inside the report's
+   middle column (536px at desktop widths: 4×120 + 3×12 = 516px) */
 .stats {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
 	gap: 12px;
 	margin: 18px 0 24px;
 }
 .stat {
 	border: var(--border);
-	border-radius: var(--radius-sketch-3);
-	background: #fff;
-	padding: 10px 14px;
-	transform: rotate(0.3deg);
-}
-.stat:nth-child(2n) {
-	transform: rotate(-0.4deg);
+	border-radius: var(--radius-small);
+	background: var(--surface);
+	padding: 10px 12px;
 }
 .stat .k {
-	font-size: 12px;
+	font-size: 11.5px;
 	text-transform: uppercase;
-	letter-spacing: 0.08em;
+	letter-spacing: 0.05em;
 	color: var(--ink-soft);
+	font-weight: var(--hc-weight-bold);
 }
 .stat .v {
 	font-size: 26px;
-	font-weight: 800;
+	font-weight: var(--hc-weight-bold);
 }
 
 /* flag rows — severity chip + title + detail + fix */
@@ -232,48 +406,51 @@ label.field > span {
 	gap: 14px;
 	align-items: start;
 	border: var(--border);
-	border-radius: var(--radius-sketch-2);
-	padding: 10px 16px;
-	background: #fff;
+	border-radius: var(--radius-small);
+	padding: 12px 16px;
+	background: var(--paper);
+	box-shadow: var(--shadow-card);
 }
 .flag .chip {
 	justify-self: start;
 	font-size: 11.5px;
-	font-weight: 800;
+	font-weight: var(--hc-weight-bold);
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	padding: 3px 10px;
-	border: 1.5px solid var(--ink);
-	border-radius: var(--radius-sketch);
+	padding: 3px 12px;
+	border-radius: var(--radius-pill);
 	margin-top: 3px;
 }
 .flag.pass {
-	background: #f4fdf5;
+	background: color-mix(in srgb, var(--hc-green) 5%, transparent);
 }
 .flag.pass .chip {
-	background: var(--green);
-	color: var(--ink);
+	background: var(--green-tint);
+	color: var(--green-ink);
 }
 .flag.warn {
-	background: #fffdf2;
+	background: color-mix(in srgb, var(--hc-orange) 5%, transparent);
 }
 .flag.warn .chip {
-	background: var(--yellow);
+	background: var(--orange-tint);
+	color: var(--orange-ink);
 }
 .flag.fail {
-	background: #fff5f5;
+	background: color-mix(in srgb, var(--hc-red) 5%, transparent);
 }
 .flag.fail .chip {
-	background: var(--red);
+	background: var(--red-tint);
+	color: var(--red-ink);
 }
 .flag.note {
-	background: #fafbfc;
+	background: var(--surface);
 }
 .flag.note .chip {
-	background: var(--grey);
+	background: var(--blue-tint);
+	color: var(--blue-ink);
 }
 .flag .body .t {
-	font-weight: 700;
+	font-weight: var(--hc-weight-bold);
 }
 .flag .body .d {
 	font-size: 13.5px;
@@ -282,25 +459,25 @@ label.field > span {
 .flag .body .fix {
 	font-size: 14.5px;
 	margin-top: 6px;
-	padding: 6px 10px;
-	background: #fffbea;
-	border: 1.5px dashed var(--yellow-strong);
-	border-radius: var(--radius-sketch-2);
+	padding: 6px 12px;
+	background: color-mix(in srgb, var(--hc-orange) 8%, transparent);
+	border: 1.5px dashed var(--hc-orange);
+	border-radius: var(--radius-small);
 }
 .flag.fail .body .fix {
-	background: #fff0f0;
-	border-color: var(--red-strong);
+	background: color-mix(in srgb, var(--hc-red) 8%, transparent);
+	border-color: var(--hc-red);
 }
 
 .detailsbox {
 	position: relative;
 	border: var(--border);
-	border-radius: var(--radius-sketch);
-	background: #fff;
+	border-radius: var(--radius-small);
+	background: var(--paper);
 }
 .detailsbox summary {
 	cursor: pointer;
-	font-weight: 600;
+	font-weight: var(--hc-weight-semibold);
 	padding: 10px 14px;
 }
 /* the open panel overlays instead of reflowing the form */
@@ -310,13 +487,13 @@ label.field > span {
 	top: calc(100% + 6px);
 	left: -2px;
 	right: -2px;
-	background: #fff;
+	background: var(--paper);
 	border: var(--border);
-	border-radius: var(--radius-sketch-3);
+	border-radius: var(--radius-small);
 	padding: 6px 12px;
 	max-height: 280px;
 	overflow: auto;
-	box-shadow: 4px 4px 0 rgba(30, 30, 30, 0.15);
+	box-shadow: var(--shadow-pop);
 }
 .detailsbox .dropdown::-webkit-scrollbar {
 	width: 8px;
@@ -331,12 +508,13 @@ label.field > span {
 .row-check .box {
 	width: 15px;
 	height: 15px;
-	border: 2px solid var(--ink);
-	border-radius: 4px 10px 4px 10px;
+	border: 1.5px solid var(--line-strong);
+	border-radius: 5px;
 	flex: none;
 }
 .row-check.on .box {
-	background: var(--green);
+	background: var(--hc-green);
+	border-color: var(--hc-green);
 }
 
 /* status circle on the report page */
@@ -350,38 +528,37 @@ label.field > span {
 	width: 74px;
 	height: 74px;
 	flex: none;
-	border: var(--border);
-	border-radius: 50% 46% 55% 45% / 48% 52% 45% 52%;
+	border: none;
+	border-radius: 50%;
 	display: grid;
 	place-items: center;
+	font-family: var(--font-display);
 	font-size: 34px;
-	font-weight: 800;
-	transform: rotate(-2deg);
+	color: var(--hc-paper);
 }
 .statuscircle.ready {
-	background: var(--green);
+	background: var(--hc-green);
 }
 .statuscircle.almost {
-	background: var(--yellow);
+	background: var(--hc-orange);
 }
 .statuscircle.needs-work {
-	background: var(--red);
+	background: var(--hc-red);
 }
 
 /* project card */
 .projectcard {
-	background: var(--blue);
+	background: var(--surface);
 	border: var(--border);
-	border-radius: var(--radius-sketch-2);
+	border-radius: var(--radius);
 	padding: 18px;
-	transform: rotate(-0.5deg);
 }
 .projectcard img {
 	width: 100%;
 	border: var(--border);
-	border-radius: var(--radius-sketch);
+	border-radius: var(--hc-radius-photo);
 	display: block;
-	background: #fff;
+	background: var(--paper);
 	aspect-ratio: 4 / 3;
 	object-fit: cover;
 }
@@ -390,8 +567,8 @@ label.field > span {
 	aspect-ratio: 4 / 3;
 	display: grid;
 	place-items: center;
-	border: 2px dashed var(--ink);
-	border-radius: var(--radius-sketch);
+	border: 2px dashed var(--line-strong);
+	border-radius: var(--hc-radius-photo);
 	color: var(--ink-soft);
 	font-size: 14px;
 	text-align: center;
@@ -400,6 +577,8 @@ label.field > span {
 .projectcard h2 {
 	margin-top: 12px;
 	font-size: 24px;
+	font-family: var(--font-display);
+	font-weight: var(--hc-weight-regular);
 }
 .projectcard .hours {
 	font-size: 15px;
@@ -444,7 +623,7 @@ label.field > span {
 	gap: 12px;
 }
 .nextsteps .step .t {
-	font-weight: 700;
+	font-weight: var(--hc-weight-bold);
 	font-size: 15px;
 }
 .nextsteps .step .d {
@@ -452,25 +631,26 @@ label.field > span {
 	color: var(--ink-soft);
 }
 .nextsteps .step.fail::marker {
-	color: var(--red-strong);
-	font-weight: 800;
+	color: var(--hc-red);
+	font-weight: var(--hc-weight-bold);
 }
 .nextsteps .step.warn::marker {
-	color: #b8860b;
-	font-weight: 800;
+	color: var(--hc-orange);
+	font-weight: var(--hc-weight-bold);
 }
 
 .sectionhead {
 	margin: 26px 0 12px;
-	font-size: 21px;
-	font-weight: 800;
-	transform: rotate(-0.6deg);
+	font-family: var(--font-display);
+	font-weight: var(--hc-weight-regular);
+	font-size: 22px;
 }
 
 .notice {
-	border: var(--border);
-	border-radius: var(--radius-sketch);
-	background: var(--yellow);
+	border: none;
+	border-radius: var(--radius-small);
+	background: var(--blue-tint);
+	color: var(--blue-ink);
 	padding: 10px 16px;
 	font-size: 14.5px;
 	margin: 12px 0;
@@ -485,9 +665,9 @@ label.field > span {
 .spinner {
 	width: 44px;
 	height: 44px;
-	border: 4px solid var(--ink);
+	border: 4px solid var(--line-strong);
 	border-top-color: transparent;
-	border-radius: 48% 52% 51% 49% / 52% 47% 53% 48%;
+	border-radius: 50%;
 	animation: spin 0.9s linear infinite;
 }
 @keyframes spin {
@@ -506,17 +686,16 @@ label.field > span {
 /* checking-in-progress bar */
 .progress {
 	border: var(--border);
-	border-radius: var(--radius-sketch-3);
-	background: #fff;
+	border-radius: var(--radius-pill);
+	background: var(--paper);
 	height: 24px;
 	padding: 3px;
 }
 .progress .fill {
 	height: 100%;
-	background: var(--blue);
-	border: 1.5px solid var(--ink);
+	background: var(--hc-red);
 	border-radius: inherit;
-	transition: width 0.35s ease;
+	transition: width var(--hc-duration-medium) var(--hc-ease-out);
 }
 
 /* developer terminal */
@@ -525,21 +704,20 @@ label.field > span {
 }
 .devterm summary {
 	cursor: pointer;
-	font-weight: 600;
+	font-weight: var(--hc-weight-semibold);
 	font-size: 14px;
 }
 .devterm .pane {
 	margin-top: 8px;
-	font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+	font-family: var(--hc-font-mono);
 	font-size: 12.5px;
 	line-height: 1.65;
-	background: #1e1e1e;
-	color: #b9f6ca;
+	background: var(--hc-ink);
+	color: var(--hc-green);
 	padding: 12px 14px;
 	max-height: 240px;
 	overflow: auto;
-	border: var(--border);
-	border-radius: var(--radius-sketch-2);
+	border-radius: var(--radius-small);
 }
 .devterm .ln::before {
 	content: '> ';

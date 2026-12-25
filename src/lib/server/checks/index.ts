@@ -77,7 +77,8 @@ const RX = {
 	wiring: /wir(ing|e)[^\/]*\.(png|jpe?g|webp|svg|pdf|md)|diagram[^\/]*\.(png|jpe?g|webp|svg|pdf)|\.fzz$/i,
 	firmware: /\.(ino|uf2)$|(^|\/)(firmware|fw|src)\/[^\/]*\.(c|cpp|h|hpp|py)$|platformio\.ini$|esphome[^\/]*\.ya?ml$/i,
 	journal: /^(journal|devlog|log)\.(md|txt)$/i,
-	readmeImageMd: /!\[[^\]]*\]\((?!https?:\/\/[^)]*badge)[^)]+\)/i
+	readmeImageMd: /!\[[^\]]*\]\((?!https?:\/\/[^)]*badge)[^)]+\)/i,
+	readmeImageHtml: /<img\b[^>]*\bsrc\s*=\s*["'](?!https?:\/\/[^"']*(?:badge|shields\.io))[^"']+["']/i
 };
 
 /* ── demo url classification ──────────────────────────────────────── */
@@ -177,7 +178,11 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 
 	const junk = paths.filter((p) => RX.junk.test(p)).slice(0, 5);
 	if (junk.length === 0) out.push(result('no_junk_files', 'repo', 'pass'));
-	else out.push(result('no_junk_files', 'repo', 'warn', { files: junk.join(', ') }));
+	else
+		out.push({
+			...result('no_junk_files', 'repo', 'note'),
+			detail: `harmless, but worth cleaning up: ${junk.join(', ')}`
+		});
 
 	const secrets = paths.filter((p) => RX.secret.test(p)).slice(0, 5);
 	if (secrets.length === 0) out.push(result('no_secrets', 'repo', 'pass'));
@@ -197,9 +202,13 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 
 		// readme judging: llm (deepseek) first, jev nouls as fallback, heuristic last
 		const judge = await judgeReadme(snapshot, type);
+		const missingOf = (k: 'description' | 'setup' | 'other') => judge?.missing[k] ?? [];
+		const missingAll = judge
+			? [...judge.missing.description, ...judge.missing.setup, ...judge.missing.other]
+			: [];
 		input.onLog?.(
 			judge
-				? `readme ${judge.engine}: describes=${judge.describesProject.toFixed(2)} setup=${judge.hasSetupSteps.toFixed(2)} detailed=${judge.hasRequiredDetails.toFixed(2)} (${judge.model})${judge.missing.length ? ` · missing: ${judge.missing.join(', ')}` : ''}`
+				? `readme ${judge.engine}: describes=${judge.describesProject.toFixed(2)} setup=${judge.hasSetupSteps.toFixed(2)} detailed=${judge.hasRequiredDetails.toFixed(2)} (${judge.model})${missingAll.length ? ` · missing: ${missingAll.join(', ')}` : ''}`
 				: 'readme → no ai backend, heuristics only'
 		);
 		const judged =
@@ -221,24 +230,44 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 		// the headline row: "does this README have the required details?"
 		const detailed = judge ? judge.hasRequiredDetails >= 0.65 : heuristicDetailed;
 		out.push(result('readme_detailed', 'readme', detailed ? 'pass' : 'fail', undefined, judged));
-		if (!detailed && judge?.missing.length) {
-			out[out.length - 1].detail = `missing: ${judge.missing.join(', ')}`;
+		if (missingAll.length) {
+			const row = out[out.length - 1];
+			row.detail = `${judged} · missing: ${missingAll.join(', ')}`;
+			// llm knows the exact gaps — replace the generic fix with them
+			row.fix = `add to the README: ${missingAll.join(', ')}`;
 		}
 
 		// …then the specifics, so a fail tells you which part is missing
 		const describes = judge ? judge.describesProject >= 0.65 : heuristicDescribes;
-		if (describes)
-			out.push(result('readme_has_description', 'readme', 'pass', undefined, judged));
-		else out.push(result('readme_has_description', 'readme', 'fail', undefined, judged));
+		if (describes) out.push(result('readme_has_description', 'readme', 'pass', undefined, judged));
+		else {
+			const r = result('readme_has_description', 'readme', 'fail', undefined, judged);
+			if (missingOf('description').length) {
+				r.detail = `${judged} · missing: ${missingOf('description').join(', ')}`;
+				r.fix = `add to the README: ${missingOf('description').join(', ')}`;
+			}
+			out.push(r);
+		}
 
 		// hardware readmes document the build elsewhere (wiring diagrams / photos), no run steps needed
 		if (type === 'software') {
 			const hasSetup = judge ? judge.hasSetupSteps >= 0.65 : heuristicSetup;
 			if (hasSetup) out.push(result('readme_has_setup', 'readme', 'pass', undefined, judged));
-			else out.push(result('readme_has_setup', 'readme', 'fail', undefined, judged));
+			else {
+				const r = result('readme_has_setup', 'readme', 'fail', undefined, judged);
+				if (missingOf('setup').length) {
+					r.detail = `${judged} · missing: ${missingOf('setup').join(', ')}`;
+					r.fix = `add to the README: ${missingOf('setup').join(', ')}`;
+				}
+				out.push(r);
+			}
 		}
 
-		if (RX.readmeImageMd.test(readme.text) || snapshot.files.some((f) => /\.(png|jpe?g|webp|gif)$/i.test(f.path)))
+		if (
+			RX.readmeImageMd.test(readme.text) ||
+			RX.readmeImageHtml.test(readme.text) ||
+			snapshot.files.some((f) => /\.(png|jpe?g|webp|gif)$/i.test(f.path))
+		)
 			out.push(result('readme_has_media', 'readme', 'pass'));
 		else out.push(result('readme_has_media', 'readme', 'warn'));
 	}

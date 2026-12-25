@@ -69,11 +69,11 @@
 		<h1 style="font-size:26px">{R.noRepoErrorTitle}</h1>
 		<p class="hint" style="margin:8px 0 0">{R.noRepoErrorHint}</p>
 		<p class="hint" style="word-break:break-all">{repoParam} — {failed}</p>
-		<a class="btn" style="margin-top:14px" href="/?{page.url.searchParams.toString()}">{R.back}</a>
+		<hc-button variant="secondary" size="sm" href="/?{page.url.searchParams.toString()}">{R.back}</hc-button>
 	</section>
 {:else if !report}
 	<section class="card" style="margin-top:24px">
-		<h1 style="font-size:26px;transform:rotate(-0.5deg)">{R.checking}</h1>
+		<h1 style="font-size:26px">{R.checking}</h1>
 		<p class="hint" style="word-break:break-all;margin:4px 0 14px">{repoParam}</p>
 
 		<div class="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>

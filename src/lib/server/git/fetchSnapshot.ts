@@ -123,7 +123,6 @@ async function extractSnapshot(
 
 		const files: RepoFile[] = [];
 		let totalBytes = 0;
-		let image: { path: string; score: number } | null = null;
 
 		await walk(root, root, files, (abs) => {
 			/* size accounting happens in walk */
@@ -148,12 +147,18 @@ async function extractSnapshot(
 			}
 		}
 
+		// top-level README, if any — needed below for the report-card image fallback
+		const readmeFile =
+			files.find((f) => /^readme\.md$/i.test(f.path) && f.text) ??
+			files.find((f) => /^readme(\.\w+)?$/i.test(f.path) && f.text) ??
+			null;
+
 		// pick a screenshot-ish image for the report card
 		const imgCandidates = files
 			.filter((f) => IMAGE_EXT.test(f.path) && f.size > 0 && f.size <= IMAGE_KEEP_MAX)
 			.map((f) => ({ path: f.path, score: imageScore(f.path) }))
 			.sort((a, b) => b.score - a.score);
-		image = imgCandidates[0] ?? null;
+		const image = imgCandidates[0] ?? null;
 
 		let screenshotDataUrl: string | null = null;
 		if (image) {
@@ -166,10 +171,30 @@ async function extractSnapshot(
 			}
 		}
 
-		const readmeFile =
-			files.find((f) => /^readme\.md$/i.test(f.path) && f.text) ??
-			files.find((f) => /^readme(\.\w+)?$/i.test(f.path) && f.text) ??
-			null;
+		// no image file in the repo? fall back to the README's first embedded image
+		// (markdown or raw <img> — e.g. github user-attachments uploads)
+		if (!screenshotDataUrl) {
+			const url = readmeImageUrl(readmeFile?.text ?? null);
+			if (url) {
+				try {
+					const res = await fetch(url, {
+						headers: { 'user-agent': 'preview.hackclub.tools (screenshot fetch)' },
+						redirect: 'follow',
+						signal: AbortSignal.timeout(8000)
+					});
+					const mime = (res.headers.get('content-type') ?? '').split(';')[0].trim();
+					if (res.ok && mime.startsWith('image/')) {
+						const buf = Buffer.from(await res.arrayBuffer());
+						if (buf.byteLength > 0 && buf.byteLength <= IMAGE_KEEP_MAX) {
+							screenshotDataUrl = `data:${mime};base64,${buf.toString('base64')}`;
+							onLog?.(`report card image ← ${url}`);
+						}
+					}
+				} catch {
+					/* remote image unreachable — fine, card shows the no-image hint */
+				}
+			}
+		}
 
 		return {
 			label: parsed.label,
@@ -235,4 +260,16 @@ function imageScore(path: string): number {
 	if (/^(img|images|docs|assets|media|pictures)\//.test(p)) score += 3;
 	if (/readme/.test(p)) score += 1;
 	return score;
+}
+
+/** first remote image URL embedded in the README — markdown ![](...) or raw <img src="...">; badge/shield URLs skipped */
+function readmeImageUrl(readmeText: string | null): string | null {
+	if (!readmeText) return null;
+	const md = /!\[[^\]]*\]\((?!https?:\/\/[^)]*badge)([^)\s]+)(?:\s+"[^"]*")?\)/.exec(readmeText);
+	if (md?.[1] && /^https?:\/\//i.test(md[1])) return md[1];
+	const html = /<img\b[^>]*\bsrc\s*=\s*["'](?!https?:\/\/[^"']*(?:badge|shields\.io))([^"']+)["']/i.exec(
+		readmeText
+	);
+	if (html?.[1] && /^https?:\/\//i.test(html[1])) return html[1];
+	return null;
 }

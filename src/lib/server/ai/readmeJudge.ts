@@ -15,8 +15,12 @@ export interface ReadmeJudgeVerdict {
 	hasSetupSteps: number;
 	/** 0-1, README carries all details a reviewer needs */
 	hasRequiredDetails: number;
-	/** short phrases the llm says are missing (llm only; [] otherwise) */
-	missing: string[];
+	/** what the llm says is missing, per aspect (llm only; empty otherwise) */
+	missing: {
+		description: string[];
+		setup: string[];
+		other: string[];
+	};
 	engine: 'llm' | 'jev';
 	model: string;
 }
@@ -24,13 +28,30 @@ export interface ReadmeJudgeVerdict {
 const MAX_README_CHARS = 24_000;
 
 const SYSTEM = `You evaluate a project's README for a pre-review tool. Reply with ONLY a JSON object:
-{"describes_project": boolean, "has_setup": boolean, "has_required_details": boolean, "missing_details": string[]}
+{"describes_project": boolean, "has_setup": boolean, "has_required_details": boolean, "missing_description": string[], "missing_setup": string[], "missing_other": string[]}
 
 Definitions:
 - describes_project: true if the README explains what THIS specific project is and does. A generic framework/scaffold template readme ("everything you need to build a svelte project", create-react-app starters, etc.) is false.
-- has_setup: true if the README tells the reader how to set up, run, build, play, or use THIS specific project (copy-pasteable steps, or a link to a hosted instance). Generic package-manager boilerplate template commands do not count. For hardware projects, build/assembly/wiring/flash instructions count. A clear link to such instructions elsewhere in the repo (e.g. JOURNAL.md, docs/build.md) also counts.
+- has_setup: true if the README tells the reader how to set up, run, build, play, or use THIS specific project (copy-pasteable steps, or a link to a hosted instance). Generic package-manager boilerplate template commands do not count. For hardware projects, build/assembly/wiring instructions count. A clear link to such instructions elsewhere in the repo (e.g. JOURNAL.md, docs/build.md) also counts.
 - has_required_details: true when the README *together with the repo files listed below* gives a reviewer the full picture: what the project is, who it's for, and how to experience/build it. The README may legitimately point at repo files (BOM.csv, gerbers, JOURNAL.md, docs/) instead of duplicating their contents — that counts as covered. Only mark false when information is genuinely absent from both.
-- missing_details: short phrases naming what's missing or wrong (empty array if nothing), e.g. ["how to run", "what the project does", "screenshot/photos"]. Do not list things that are covered by repo files the README points to.`;
+- missing_description: short phrases naming exactly what's missing about explaining the project, phrased as the thing to add (empty array if nothing), e.g. ["a couple of sentences on what it does", "who it's for"]. Empty if describes_project is true.
+- missing_setup: short phrases naming exactly what's missing about setup/run/build/usage instructions, phrased as the thing to add (empty array if nothing), e.g. ["a 'how to build' section", "dependency install steps", "a link to the hosted demo"]. Empty if has_setup is true.
+- missing_other: anything else a reviewer needs that's absent from both the README and the repo, phrased as the thing to add (empty array if nothing), e.g. ["photos/screenshots of the finished build", "wiring or assembly notes", "a license"]. Do not list things that are covered by repo files the README points to.
+
+Firmware is optional for hardware projects: never list firmware source code, firmware flashing steps, or "how to flash" sections as missing. Only setup/build/assembly/usage docs, media, and repo-level basics (BOM, license, …) can be missing.`;
+
+/** pull up to 4 short string phrases out of an llm array field */
+function phraseList(v: unknown): string[] {
+	return Array.isArray(v)
+		? v
+				.filter((m): m is string => typeof m === 'string')
+				.map((m) => m.trim())
+				.filter(Boolean)
+				.slice(0, 4)
+		: [];
+}
+
+const NO_MISSING = { description: [] as string[], setup: [] as string[], other: [] as string[] };
 
 export async function judgeReadme(
 	snapshot: RepoSnapshot,
@@ -52,14 +73,15 @@ export async function judgeReadme(
 		const setup = num(parsed.has_setup);
 		const detailed = num(parsed.has_required_details);
 		if (describes !== null && setup !== null && detailed !== null) {
-			const missing = Array.isArray(parsed.missing_details)
-				? parsed.missing_details.filter((m: unknown) => typeof m === 'string').slice(0, 6)
-				: [];
 			return {
 				describesProject: describes,
 				hasSetupSteps: setup,
 				hasRequiredDetails: detailed,
-				missing,
+				missing: {
+					description: phraseList(parsed.missing_description),
+					setup: phraseList(parsed.missing_setup),
+					other: phraseList(parsed.missing_other)
+				},
 				engine: 'llm',
 				model: llmModel()
 			};
@@ -72,7 +94,7 @@ export async function judgeReadme(
 			describesProject: jev.describesProject,
 			hasSetupSteps: jev.hasSetupSteps,
 			hasRequiredDetails: jev.hasRequiredDetails,
-			missing: [],
+			missing: NO_MISSING,
 			engine: 'jev',
 			model: jev.model
 		};
