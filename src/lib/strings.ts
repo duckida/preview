@@ -260,7 +260,7 @@ export const checks = {
 	},
 	hw_schematic_viewable: {
 		t: 'schematic viewable without cad software',
-		d: 'an exported schematic pdf/image, or a kicanvas link in the README',
+		d: 'optional: an exported schematic pdf/image, or a kicanvas link in the README',
 		step: 'Make the schematic viewable in a browser',
 		fix: 'either export your schematic as a pdf/png into the repo, or add a kicanvas link to the README (https://kicanvas.org/?github=you/repo/blob/main/path/to/file.kicad_sch) so reviewers can open it in the browser',
 		kicanvas: 'opens in the browser through your kicanvas link'

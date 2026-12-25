@@ -73,12 +73,10 @@ export async function inferManifest(snapshot: RepoSnapshot): Promise<RepoManifes
 	const paths = prunedPathList(snapshot);
 	const pathSet = new Set(paths);
 
-	// the answer echoes file paths back, so it needs more room than a short verdict
+	// the answer echoes file paths back, so it uses the shared token ceiling as-is
 	const parsed = await llmChatJson(
 		SYSTEM,
-		paths.map((p, i) => `${i + 1}. ${p}`).join('\n'),
-		35_000,
-		8192
+		paths.map((p, i) => `${i + 1}. ${p}`).join('\n')
 	);
 	if (!parsed || typeof parsed !== 'object') {
 		if (parsed === null) console.log('[manifest] no usable response');

@@ -399,8 +399,8 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 			if (has(RX.gerber)) out.push(result('hw_gerbers', 'hardware', 'pass'));
 			else out.push(result('hw_gerbers', 'hardware', 'warn'));
 
-			// reviewers shouldn't need a cad tool to read the schematic: an exported
-			// pdf/image works, and so does a kicanvas link in the README
+			// optional nicety, not a requirement: an exported pdf/image or a kicanvas link
+			// lets reviewers read the schematic without a cad tool
 			const kicanvas = /kicanvas\.org/i.test(snapshot.readme?.text ?? '');
 			if (kicanvas || has(RX.schematicExport)) {
 				out.push(
@@ -408,7 +408,7 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 						? { ...result('hw_schematic_viewable', 'hardware', 'pass'), detail: S.hw_schematic_viewable.kicanvas }
 						: result('hw_schematic_viewable', 'hardware', 'pass')
 				);
-			} else out.push(result('hw_schematic_viewable', 'hardware', 'warn'));
+			} else out.push(result('hw_schematic_viewable', 'hardware', 'note'));
 		}
 
 		const rxWiring = find(RX.wiring);

@@ -22,7 +22,7 @@ the rules follow the #horizons shipping guide, per project type:
 | python script / cli / desktop app | a compiled binary (pyinstaller, nuitka…) on a release — raw `.py` files fail. python web apps are checked as web apps instead |
 | android app | an apk on a github release (or a store listing) |
 | ios app | a demo video linked in the README, since reviewers can’t install unsigned builds |
-| hardware | BOM, schematic/board files, gerbers, a schematic viewable without CAD software (exported PDF or a KiCanvas link), wiring diagram, firmware, journal |
+| hardware | BOM, schematic/board files, gerbers, wiring diagram, firmware, journal. optionally, a schematic viewable without CAD software (exported PDF or a KiCanvas link) |
 | cad | a slicer-ready export (.stl/.3mf/.dxf) alongside editable cad source |
 
 every README is also judged for the basics reviewers reject on: a real description, screenshots, tech stack, motivation, a how-it-works section, and whether it reads as AI-written.
