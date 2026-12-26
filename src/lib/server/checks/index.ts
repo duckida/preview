@@ -614,7 +614,7 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 	/* hackatime */
 	input.onStage?.('hackatime');
 	if (!hackatime || !hackatime.connected) {
-		out.push({ ...result('hk_hours_logged', 'hackatime', 'note'), detail: 'connect hackatime on the home page to check hours' });
+		out.push({ ...result('hk_hours_logged', 'hackatime', 'note'), detail: 'optional — connect hackatime on the home page to check hours' });
 	} else if (hackatime.selected.length === 0) {
 		input.onLog?.('hackatime: connected, no projects selected');
 		out.push(result('hk_projects_selected', 'hackatime', 'note'));

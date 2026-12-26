@@ -121,10 +121,12 @@
 		</div>
 
 		<div class="home-go">
-			{#if data.hackatime.state === 'connected'}
-				<hc-button type="submit" size="lg" arrow>{home.submit}</hc-button>
-			{:else if data.hackatime.state === 'configured-logged-out'}
-				<p class="hint">{home.mustConnect}</p>
+			<hc-button type="submit" size="lg" arrow>{home.submit}</hc-button>
+			{#if data.hackatime.state === 'configured-logged-out'}
+				<p class="hint home-hk-optional">
+					{home.hackatimeOptional}
+					<a href="/auth/hackatime?next=/">{home.hackatimeConnect}</a>
+				</p>
 			{/if}
 		</div>
 	</form>

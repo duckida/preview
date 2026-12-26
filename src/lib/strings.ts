@@ -40,7 +40,7 @@ export const home = {
 	hackatimeProjectsNone: 'no hackatime projects found on your account yet',
 	hackatimeSelected: (n: number) => (n === 1 ? '1 project selected' : `${n} projects selected`),
 	hackatimePickNone: 'no projects selected',
-	mustConnect: 'please link hackatime first',
+	hackatimeOptional: 'optional — link hackatime to check your logged hours:',
 	submit: 'GO!',
 	howItWorksTitle: 'how it works',
 	howItWorks: [
