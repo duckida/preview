@@ -378,6 +378,10 @@ export const checks = {
 
 /* ─── extra detail for rows whose wording depends on what was found ─── */
 export const checkNotes = {
+	hw_wiring_handwired: {
+		d: 'hand-wired build — this takes the place of a schematic, so reviewers need it',
+		fix: 'add a wiring diagram image (a clear photo of the wiring or a fritzing sketch is fine) to the repo'
+	},
 	sub_cli_pkg_only: {
 		d: 'found a package host listing, but no compiled binary on a release',
 		fix: 'also cut a github release with a compiled binary per os and link it in the README'

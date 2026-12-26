@@ -396,17 +396,30 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 			out.push(result('hw_bom', 'hardware', 'fail'));
 		}
 
+		const rxFirmware = has(RX.firmware);
+		const llmFirmware = (manifest?.firmware.length ?? 0) > 0;
+		// jev's subtype decides what the build *should* contain: a hand-wired
+		// circuit has no pcb layout by design, a print may have no electronics at all
+		const handwired = subtype?.subtype === 'hardware-handwired';
+		const printed = subtype?.subtype === 'hardware-3d-print';
+		if (handwired) input.onLog?.('hardware: hand-wired build → pcb / schematic files not required');
+		const anyElectronics =
+			has(RX.pcbSource) || has(RX.schematicSource) || has(RX.gerber) || rxFirmware || llmFirmware;
+
 		const rxPcb = has(RX.pcbSource) || has(RX.schematicSource);
 		const llmPcb = (manifest?.schematics.length ?? 0) > 0;
 		const hasPcb = rxPcb || llmPcb;
 		const hasGerbersOnly = !hasPcb && has(RX.gerber);
+		// pcb sources are only a requirement for projects that aren't hand-wired / printed
+		const pcbRequired = hasPcb || (!handwired && !printed);
 		if (hasPcb) out.push(result('hw_schematic', 'hardware', 'pass', undefined, llmTag(!rxPcb)));
 		else if (hasGerbersOnly)
 			out.push({
 				...result('hw_schematic', 'hardware', 'warn'),
 				detail: 'found gerber exports but no editable pcb project files'
 			});
-		else out.push(result('hw_schematic', 'hardware', 'fail'));
+		else if (pcbRequired) out.push(result('hw_schematic', 'hardware', 'fail'));
+		// else: no pcb to commit — the wiring diagram row covers how it's built
 
 		// a designed pcb should also ship the fabrication files, not only the sources
 		if (hasPcb) {
@@ -429,6 +442,12 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 		const wiring = rxWiring ?? manifest?.wiring ?? null;
 		if (!hasPcb) {
 			if (wiring) out.push(result('hw_wiring_diagram', 'hardware', 'pass', undefined, llmTag(!rxWiring)));
+			// for a hand-wired build the diagram stands in for the schematic, so it's a must
+			else if (handwired)
+				out.push({ ...result('hw_wiring_diagram', 'hardware', 'fail'), ...withNote(N.hw_wiring_handwired) });
+			// a pure print (no electronics at all) has nothing to wire
+			else if (printed && !anyElectronics)
+				input.onLog?.('hardware: 3d print without electronics → wiring diagram not required');
 			else out.push(result('hw_wiring_diagram', 'hardware', 'warn'));
 		}
 
@@ -444,9 +463,7 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 		}
 		// no 3D files at all → skip the CAD check entirely (project may be fully mechanical/PCB)
 
-		const rxFirmware = has(RX.firmware);
-		const llmFirmware = (manifest?.firmware.length ?? 0) > 0;
-		const electronics = hasPcb || !!wiring || has(RX.gerber);
+		const electronics = anyElectronics || !!wiring || handwired;
 		if (rxFirmware || llmFirmware) out.push(result('hw_firmware', 'hardware', 'pass', undefined, llmTag(!rxFirmware)));
 		else if (electronics) out.push(result('hw_firmware', 'hardware', 'note'));
 
