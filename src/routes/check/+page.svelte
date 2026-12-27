@@ -21,6 +21,7 @@
 		logLines = [];
 		report = null;
 		failed = null;
+		readmeFile = null;
 
 		es = new EventSource(`/api/check-stream${page.url.search}`);
 		es.onmessage = (e) => {
@@ -36,6 +37,13 @@
 				stageTotal = m.n;
 			} else if (m.type === 'log') {
 				logLines = [...logLines, m.line];
+			} else if (m.type === 'readme') {
+				if (Array.isArray(m.lines)) {
+					readmeFile = {
+						name: typeof m.name === 'string' ? m.name : 'README.md',
+						lines: m.lines.filter((l: unknown) => typeof l === 'string')
+					};
+				}
 			} else if (m.type === 'report') {
 				report = m.report;
 				es?.close();
@@ -59,7 +67,7 @@
 	const stageLabel = $derived(stageKey ? (R.stageLabels[stageKey] ?? stageKey) : null);
 	const repoParam = $derived(page.url.searchParams.get('repo') ?? '');
 
-	// decorative sample README that scrolls under the magnifier while checks run
+	// decorative sample README that scrolls under the magnifier until the real one streams in
 	type ReadmeSeg = { c?: string; t: string };
 	const readmeSample: ReadmeSeg[][] = [
 		[{ c: 'mdh', t: '# ' }, { c: 'mdht', t: 'Neopixel Name Badge' }],
@@ -83,6 +91,37 @@
 		[],
 		[{ c: 'mdc', t: 'made for hack club <3' }]
 	];
+
+	// the repo's actual README, streamed from the server once fetched
+	let readmeFile = $state<{ name: string; lines: string[] } | null>(null);
+
+	// light markdown-ish highlighting for real readme lines
+	function linkify(text: string): ReadmeSeg[] {
+		const parts: ReadmeSeg[] = [];
+		let rest = text;
+		const rx = /(https?:\/\/[^\s)]+)/;
+		for (;;) {
+			const m = rx.exec(rest);
+			if (!m) {
+				if (rest) parts.push({ t: rest });
+				return parts;
+			}
+			if (m.index) parts.push({ t: rest.slice(0, m.index) });
+			parts.push({ c: 'mdu', t: m[1] });
+			rest = rest.slice(m.index + m[1].length);
+		}
+	}
+	function readmeSegs(line: string): ReadmeSeg[] {
+		const h = /^(#{1,6}\s+)(.*)$/.exec(line);
+		if (h) return [{ c: 'mdh', t: h[1] }, { c: 'mdht', t: h[2] }];
+		const l = /^(\s*(?:[-*+]|\d+\.)\s+)(.*)$/.exec(line);
+		if (l) return [{ c: 'mdl', t: l[1] }, ...linkify(l[2])];
+		return linkify(line);
+	}
+
+	const displayLines = $derived(readmeFile ? readmeFile.lines.map(readmeSegs) : readmeSample);
+	const docKey = $derived(readmeFile?.name ?? 'sample');
+	const docName = $derived(readmeFile?.name.split('/').pop() ?? R.inspectSampleFile);
 </script>
 
 <noscript>
@@ -97,9 +136,9 @@
 		<hc-button variant="secondary" size="sm" href="/?{page.url.searchParams.toString()}">{R.back}</hc-button>
 	</section>
 {:else if !report}
-	{#snippet readmeSampleHalf()}
+	{#snippet readmeHalf()}
 		<div class="ihalf">
-			{#each readmeSample as line}
+			{#each displayLines as line}
 				<div class="iln">{#each line as seg}{#if seg.c}<span class={seg.c}>{seg.t}</span>{:else}{seg.t}{/if}{/each}{#if line.length === 0}&nbsp;{/if}</div>
 			{/each}
 		</div>
@@ -111,20 +150,24 @@
 
 		<div class="inspectwin" aria-hidden="true">
 			<div class="iclip">
-				<span class="itab">{R.inspectSampleFile}</span>
-				<div class="iscroll">
-					{@render readmeSampleHalf()}
-					{@render readmeSampleHalf()}
-				</div>
+				<span class="itab">{docName}</span>
+				{#key docKey}
+					<div class="iscroll">
+						{@render readmeHalf()}
+						{@render readmeHalf()}
+					</div>
+				{/key}
 			</div>
 			<div class="ilens">
 				<div class="ibob">
 					<div class="iglass">
 						<div class="imag">
-							<div class="iscroll">
-								{@render readmeSampleHalf()}
-								{@render readmeSampleHalf()}
-							</div>
+							{#key docKey}
+								<div class="iscroll">
+									{@render readmeHalf()}
+									{@render readmeHalf()}
+								</div>
+							{/key}
 						</div>
 					</div>
 				</div>
