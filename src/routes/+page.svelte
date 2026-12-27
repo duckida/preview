@@ -10,7 +10,6 @@
 	let repoValue = $state(q.get('repo') ?? '');
 	let demoValue = $state(q.get('demo') ?? '');
 	let typeValue = $state(q.get('type') === 'hardware' ? 'hardware' : 'software');
-	let yswsValue = $state(q.get('ysws') ?? '');
 	let selectedHk = $state<string[]>(q.getAll('hk'));
 </script>
 
@@ -95,6 +94,8 @@
 				{/if}
 			</div>
 
+			<!-- ysws picker hidden for now — not ready yet. to bring it back, restore
+			     the yswsValue state in the script and this select:
 			<select
 				class="input home-input home-select"
 				name="ysws"
@@ -107,6 +108,7 @@
 					<option value={p.id}>{p.name}</option>
 				{/each}
 			</select>
+			-->
 
 			<div class="segmented home-seg">
 				<label>
@@ -118,17 +120,18 @@
 					{home.typeSoftware}
 				</label>
 			</div>
+
+			<div class="home-ctl">
+				<hc-button type="submit" arrow>{home.submit}</hc-button>
+			</div>
 		</div>
 
-		<div class="home-go">
-			<hc-button type="submit" size="lg" arrow>{home.submit}</hc-button>
-			{#if data.hackatime.state === 'configured-logged-out'}
-				<p class="hint home-hk-optional">
-					{home.hackatimeOptional}
-					<a href="/auth/hackatime?next=/">{home.hackatimeConnect}</a>
-				</p>
-			{/if}
-		</div>
+		{#if data.hackatime.state === 'configured-logged-out'}
+			<p class="hint home-hk-optional" style="text-align:center">
+				{home.hackatimeOptional}
+				<a href="/auth/hackatime?next=/">{home.hackatimeConnect}</a>
+			</p>
+		{/if}
 	</form>
 
 	<section class="home-how">
