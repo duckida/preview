@@ -96,6 +96,7 @@ export const report = {
 	terminal: 'debug logs',
 	debugLogs: 'debug logs',
 	terminalEmpty: '(waiting for log…)',
+	inspectSampleFile: 'README.md',
 	noJsHint: 'please enable javascript!',
 	stageLabels: {
 		fetch: 'fetching your repo',

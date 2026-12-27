@@ -705,6 +705,291 @@ label.field > span {
 	background: var(--hc-red);
 	border-radius: inherit;
 	transition: width var(--hc-duration-medium) var(--hc-ease-out);
+	position: relative;
+	overflow: hidden;
+}
+/* subtle shine sweeping across the fill */
+.progress .fill::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		100deg,
+		transparent 30%,
+		rgba(255, 255, 255, 0.35) 50%,
+		transparent 70%
+	);
+	animation: progressShine 2.1s ease-in-out infinite;
+}
+@keyframes progressShine {
+	0% {
+		transform: translateX(-110%);
+	}
+	60%,
+	100% {
+		transform: translateX(110%);
+	}
+}
+
+/* magnifier "reading" the README while checks run. cqw units keep the lens
+   path proportional to the window's width (it is container-type: inline-size) */
+.inspect {
+	max-width: 640px;
+	margin-left: auto;
+	margin-right: auto;
+}
+.inspectstage {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 12px;
+	margin: 16px 0 8px;
+	font-weight: var(--hc-weight-bold);
+}
+.inspectwin {
+	position: relative;
+	container-type: inline-size;
+	/* follows the color scheme: a white document in light mode, dark in dark */
+	--ir-bg: var(--paper);
+	--ir-ink: var(--ink);
+	--ir-dim: var(--ink-soft);
+	--ir-purple: color-mix(in srgb, var(--hc-purple) 60%, var(--ink));
+	--ir-green: color-mix(in srgb, var(--hc-green) 55%, var(--ink));
+	--ir-orange: color-mix(in srgb, var(--hc-orange) 55%, var(--ink));
+	--ir-cyan: color-mix(in srgb, var(--hc-cyan) 60%, var(--ink));
+	--ir-head: var(--ink);
+}
+.iclip {
+	position: relative;
+	height: 178px;
+	overflow: hidden;
+	border-radius: var(--radius-small);
+	background: var(--ir-bg);
+	border: var(--border);
+}
+.itab {
+	position: absolute;
+	top: 8px;
+	right: 10px;
+	z-index: 2;
+	font-family: var(--hc-font-mono);
+	font-size: 10.5px;
+	color: var(--ir-dim);
+	border: var(--border);
+	border-radius: var(--radius-pill);
+	padding: 2px 10px;
+	background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.iscroll {
+	animation: inspectScroll 22s linear infinite;
+	will-change: transform;
+}
+.ihalf {
+	padding: 13px 18px;
+	font-family: var(--hc-font-mono);
+	font-size: 12.5px;
+	color: var(--ir-ink);
+}
+.iln {
+	line-height: 20px;
+	white-space: pre;
+}
+.mdh {
+	color: var(--ir-purple);
+	font-weight: var(--hc-weight-bold);
+}
+.mdht {
+	color: var(--ir-head);
+	font-weight: var(--hc-weight-bold);
+}
+.mdl {
+	color: var(--ir-orange);
+}
+.mdn {
+	color: var(--ir-green);
+}
+.mdu {
+	color: var(--ir-cyan);
+	text-decoration: underline;
+	text-decoration-color: rgba(91, 192, 222, 0.5);
+}
+.mdc {
+	color: var(--ir-dim);
+	font-style: italic;
+}
+
+/* the lens really magnifies: .imag holds a synced copy of the document,
+   translated so the point under the lens center lands in the middle, scaled up */
+.ilens {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 104px;
+	height: 104px;
+	z-index: 3;
+	animation: inspectLensPath 15s linear infinite;
+	will-change: transform;
+}
+.ibob {
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	animation: inspectBob 3.4s ease-in-out infinite;
+}
+.ibob::after {
+	content: '';
+	position: absolute;
+	width: 11px;
+	height: 30px;
+	border-radius: 6px;
+	background: var(--ink);
+	right: -3px;
+	bottom: -17px;
+	transform: rotate(-42deg);
+	z-index: 4;
+	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+.iglass {
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	overflow: hidden;
+	background: var(--ir-bg);
+	border: 3px solid var(--ink);
+	box-shadow:
+		0 10px 28px color-mix(in srgb, var(--ink) 30%, transparent),
+		0 0 0 3px color-mix(in srgb, var(--hc-red) 35%, transparent),
+		inset 0 0 18px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.iglass::before {
+	content: '';
+	position: absolute;
+	top: 9px;
+	left: 13px;
+	width: 36px;
+	height: 18px;
+	border-radius: 50%;
+	background: linear-gradient(120deg, color-mix(in srgb, var(--ink) 8%, transparent), transparent);
+	z-index: 4;
+	pointer-events: none;
+}
+.imag {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform-origin: 0 0;
+	will-change: transform;
+	animation: inspectMagView 15s linear infinite;
+}
+.imag .iscroll {
+	width: 100cqw;
+}
+
+@keyframes inspectScroll {
+	to {
+		transform: translateY(-50%);
+	}
+}
+@keyframes inspectBob {
+	0%,
+	100% {
+		transform: translateY(0);
+	}
+	50% {
+		transform: translateY(-3px);
+	}
+}
+/* lens drifts between 5 reading spots (cqw = % of .inspectwin width), pausing
+   at each and landing with a small overshoot; .imag mirrors the same stops */
+@keyframes inspectLensPath {
+	0%,
+	12% {
+		transform: translate(calc(28cqw - 52px), -22px);
+	}
+	20% {
+		animation-timing-function: cubic-bezier(0.3, 1.5, 0.5, 1);
+	}
+	20%,
+	34% {
+		transform: translate(calc(60cqw - 52px), 14px);
+	}
+	44% {
+		animation-timing-function: cubic-bezier(0.3, 1.5, 0.5, 1);
+	}
+	44%,
+	58% {
+		transform: translate(calc(40cqw - 52px), 52px);
+	}
+	66% {
+		animation-timing-function: cubic-bezier(0.3, 1.5, 0.5, 1);
+	}
+	66%,
+	80% {
+		transform: translate(calc(68cqw - 52px), 80px);
+	}
+	88% {
+		animation-timing-function: cubic-bezier(0.3, 1.5, 0.5, 1);
+	}
+	88%,
+	95% {
+		transform: translate(calc(30cqw - 52px), 12px);
+	}
+	100% {
+		transform: translate(calc(28cqw - 52px), -22px);
+	}
+}
+@keyframes inspectMagView {
+	0%,
+	12% {
+		transform: translate(calc(52px - 43.4cqw), 5.5px) scale(1.55);
+	}
+	20% {
+		animation-timing-function: cubic-bezier(0.3, 1.5, 0.5, 1);
+	}
+	20%,
+	34% {
+		transform: translate(calc(52px - 93cqw), -50.3px) scale(1.55);
+	}
+	44% {
+		animation-timing-function: cubic-bezier(0.3, 1.5, 0.5, 1);
+	}
+	44%,
+	58% {
+		transform: translate(calc(52px - 62cqw), -109.2px) scale(1.55);
+	}
+	66% {
+		animation-timing-function: cubic-bezier(0.3, 1.5, 0.5, 1);
+	}
+	66%,
+	80% {
+		transform: translate(calc(52px - 105.4cqw), -152.6px) scale(1.55);
+	}
+	88% {
+		animation-timing-function: cubic-bezier(0.3, 1.5, 0.5, 1);
+	}
+	88%,
+	95% {
+		transform: translate(calc(52px - 46.5cqw), -47.2px) scale(1.55);
+	}
+	100% {
+		transform: translate(calc(52px - 43.4cqw), 5.5px) scale(1.55);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.iscroll,
+	.ilens,
+	.ibob,
+	.imag,
+	.progress .fill::after {
+		animation: none;
+	}
+	.ilens {
+		transform: translate(calc(50cqw - 52px), 34px);
+	}
+	.imag {
+		transform: translate(calc(52px - 77.5cqw), -1px) scale(1.55);
+	}
 }
 
 /* developer terminal */
