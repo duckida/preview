@@ -4,6 +4,10 @@
 	import '@hackclub/theme/components/theme-toggle';
 	import '../app.css';
 	import { app, nav } from '$lib/strings';
+	import { dev } from '$app/environment';
+	import { injectAnalytics } from '@vercel/analytics/sveltekit';
+
+	injectAnalytics({ mode: dev ? 'development' : 'production' });
 
 	let { children } = $props();
 </script>
