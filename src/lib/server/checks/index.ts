@@ -263,9 +263,9 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 
 		// readme judging: llm (deepseek) first, jev nouls as fallback, heuristic last
 		const judge = await judgeReadme(snapshot, type);
-		const missingOf = (k: 'description' | 'setup' | 'other') => judge?.missing[k] ?? [];
+		// every gap the llm named, each listed once
 		const missingAll = judge
-			? [...judge.missing.description, ...judge.missing.setup, ...judge.missing.other]
+			? [...new Set([...judge.missing.description, ...judge.missing.setup, ...judge.missing.other])]
 			: [];
 		input.onLog?.(
 			judge
@@ -286,73 +286,24 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 		const setupRx =
 			/\b(install|setup|getting started|quick\s?start|how to (run|build|play|use|flash)|usage|npm i|npm install|pnpm|yarn |pip install|cargo (run|build)|make |platformio|wiring up|assembly|putting it together)\b/i;
 		const heuristicSetup = setupRx.test(readme.text);
-		const heuristicDetailed = heuristicDescribes && (type === 'hardware' ? true : heuristicSetup);
-
-		// the headline row: "does this README have the required details?"
-		const detailed = judge ? judge.hasRequiredDetails >= 0.65 : heuristicDetailed;
-		out.push(result('readme_detailed', 'readme', detailed ? 'pass' : 'fail', undefined, judged));
-		if (missingAll.length) {
-			const row = out[out.length - 1];
-			row.detail = `${judged} · missing: ${missingAll.join(', ')}`;
-			// llm knows the exact gaps — replace the generic fix with them
-			row.fix = `add to the README: ${missingAll.join(', ')}`;
-		}
-
-		// …then the specifics, so a fail tells you which part is missing
-		const describes = judge ? judge.describesProject >= 0.65 : heuristicDescribes;
-		if (describes) out.push(result('readme_has_description', 'readme', 'pass', undefined, judged));
-		else {
-			const r = result('readme_has_description', 'readme', 'fail', undefined, judged);
-			if (missingOf('description').length) {
-				r.detail = `${judged} · missing: ${missingOf('description').join(', ')}`;
-				r.fix = `add to the README: ${missingOf('description').join(', ')}`;
-				// the headline row already asks for exactly these — don't repeat it in "what to do next"
-				if (!detailed) r.step = r.fix = undefined;
-			}
-			out.push(r);
-		}
-
-		// "README appears to have been written by AI" is a top rejection reason — only the llm judges it
-		if (judge?.aiWritten != null) {
-			input.onLog?.(`readme looks ai-written: ${judge.aiWritten}`);
-			out.push(
-				result('readme_ai_written', 'readme', judge.aiWritten ? 'warn' : 'pass', undefined, judged)
-			);
-		}
-
-		// hardware readmes document the build elsewhere (wiring diagrams / photos), no run steps needed
-		if (type === 'software') {
-			const hasSetup = judge ? judge.hasSetupSteps >= 0.65 : heuristicSetup;
-			if (hasSetup) out.push(result('readme_has_setup', 'readme', 'pass', undefined, judged));
-			else {
-				const r = result('readme_has_setup', 'readme', 'fail', undefined, judged);
-				if (missingOf('setup').length) {
-					r.detail = `${judged} · missing: ${missingOf('setup').join(', ')}`;
-					r.fix = `add to the README: ${missingOf('setup').join(', ')}`;
-				// the headline row already asks for exactly these — don't repeat it in "what to do next"
-				if (!detailed) r.step = r.fix = undefined;
-				}
-				out.push(r);
-			}
-		}
-
 		const readmeHasImage =
 			RX.readmeImageMd.test(readme.text) ||
 			RX.readmeImageHtml.test(readme.text) ||
 			snapshot.files.some((f) => /\.(png|jpe?g|webp|gif)$/i.test(f.path));
-		// the llm names missing screenshots/photos in its own words; match any of them
-		const mediaMissing = missingAll.filter((m) =>
-			/\b(screenshots?|photos?|images?|pictures?|gifs?|videos?|renders?|media)\b/i.test(m)
-		);
-		if (mediaMissing.length) {
-			// keep the row in the checklist, but when the headline row already lists the
-			// missing screenshots, don't ask for them a second time under "what to do next"
-			const r = result('readme_has_media', 'readme', readmeHasImage ? 'pass' : 'warn');
-			r.detail = `${judged} · missing: ${mediaMissing.join(', ')}`;
-			if (!detailed) r.step = r.fix = undefined;
-			out.push(r);
-		} else if (readmeHasImage) out.push(result('readme_has_media', 'readme', 'pass'));
-		else out.push(result('readme_has_media', 'readme', 'warn'));
+		// without an ai backend: a description, run steps (hardware documents the build
+		// elsewhere) and at least one image stand in for "all the required details"
+		const heuristicDetailed =
+			heuristicDescribes && (type === 'hardware' || heuristicSetup) && readmeHasImage;
+
+		// the one readme-quality row: "does this README have the required details?"
+		const detailed = judge ? judge.hasRequiredDetails >= 0.65 : heuristicDetailed;
+		const detailedRow = result('readme_detailed', 'readme', detailed ? 'pass' : 'fail', undefined, judged);
+		// the llm knows the exact gaps — list each one once, as a bullet, instead of the generic fix
+		if (!detailed && missingAll.length) {
+			detailedRow.fix = RS.readmeMissingIntro;
+			detailedRow.fixItems = missingAll;
+		}
+		out.push(detailedRow);
 	}
 
 	/* demo / playable link */

@@ -477,6 +477,15 @@ label.field > span {
 	background: color-mix(in srgb, var(--hc-red) 8%, transparent);
 	border-color: var(--hc-red);
 }
+/* bullet list under a fix line (e.g. each missing README detail) */
+.fixlist {
+	margin: 4px 0 0;
+	padding-left: 20px;
+	font-size: 14px;
+}
+.fixlist li {
+	margin: 2px 0;
+}
 
 .detailsbox {
 	position: relative;

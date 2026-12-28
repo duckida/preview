@@ -91,6 +91,8 @@ export const report = {
 	judgedByLlm: 'judged by llm',
 	judgedByJev: 'judged by jev',
 	judgedByHeuristics: 'judged by heuristics',
+	/** leads the bullet list of everything the llm found missing from the README */
+	readmeMissingIntro: 'add these to the README:',
 	mappedByLlm: 'mapped by llm',
 	checking: 'checking your project…',
 	terminal: 'debug logs',
@@ -163,33 +165,9 @@ export const checks = {
 	},
 	readme_detailed: {
 		t: 'README has all the required details',
-		d: 'what it is, how it works, setup/build instructions all present!',
+		d: 'what it is, how it works, setup/build instructions & images all present!',
 		step: 'Fill in the missing README details',
 		fix: 'add to the readme what the project is, features, how it works, how to run/build/play it, plus images!'
-	},
-	readme_has_description: {
-		t: 'README explains what the project is',
-		d: 'a couple of real sentences, not just a title',
-		step: 'Describe the project in the README',
-		fix: 'add 2-3 sentences near the top: what it does, who it’s for, what makes it cool'
-	},
-	readme_has_setup: {
-		t: 'README has setup / run instructions',
-		d: 'reviewers & users should know how to use your project!',
-		step: 'Write setup / run instructions',
-		fix: 'add a “how to run” (or “how to build”) section with easy to follow steps'
-	},
-	readme_has_media: {
-		t: 'README has images',
-		d: 'screenshots or photos of the project working',
-		step: 'Add images to the README',
-		fix: 'drop 1 or 2 screenshots (or photos of the build) into the README'
-	},
-	readme_ai_written: {
-		t: 'README reads as written by you',
-		d: 'reviewers reject readmes that look generated',
-		step: 'Rewrite the README in your own voice',
-		fix: '“README appears to have been written by AI” is a common rejection — rewrite it in your own words: what you struggled with, why you made your choices, what you’d do differently. drop the emoji headers and generic “key features” filler'
 	},
 	demo_provided: {
 		t: 'playable / demo link provided',

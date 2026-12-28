@@ -15,6 +15,8 @@ export interface CheckResult {
 	step?: string;
 	detail?: string;
 	fix?: string;
+	/** bullet points listed under `fix` (e.g. each missing README detail, once) */
+	fixItems?: string[];
 }
 
 export interface Ysws {

@@ -154,7 +154,18 @@
 						<div class="body">
 							<div class="t">{c.title}</div>
 							{#if c.detail}<div class="d">{c.detail}</div>{/if}
-							{#if c.fix}<div class="fix">→ {c.fix}</div>{/if}
+							{#if c.fix}
+								<div class="fix">
+									→ {c.fix}
+									{#if c.fixItems?.length}
+										<ul class="fixlist">
+											{#each c.fixItems as item (item)}
+												<li>{item}</li>
+											{/each}
+										</ul>
+									{/if}
+								</div>
+							{/if}
 						</div>
 					</div>
 				{/each}
@@ -172,6 +183,13 @@
 					<li class="step {s.severity}">
 						<div class="t">{s.step ?? s.title}</div>
 						{#if s.fix}<div class="d">{s.fix}</div>{/if}
+						{#if s.fixItems?.length}
+							<ul class="fixlist">
+								{#each s.fixItems as item (item)}
+									<li>{item}</li>
+								{/each}
+							</ul>
+						{/if}
 					</li>
 				{/each}
 			</ol>
