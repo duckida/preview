@@ -309,9 +309,9 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 	/* demo / playable link */
 	input.onStage?.('demo');
 	if (!demoUrl) {
-		out.push(result('demo_provided', 'demo', 'warn'));
+		out.push(result('demo_provided', 'demo', 'warn', { type, subtype: subtype?.subtype ?? null }));
 	} else {
-		out.push(result('demo_provided', 'demo', 'pass'));
+		out.push(result('demo_provided', 'demo', 'pass', { type, subtype: subtype?.subtype ?? null }));
 
 		if (isRepoUrl(demoUrl, parsed)) out.push(result('demo_is_not_repo', 'demo', 'fail'));
 		else out.push(result('demo_is_not_repo', 'demo', 'pass'));

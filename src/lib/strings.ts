@@ -17,29 +17,21 @@ export const nav = {
 
 export const home = {
 	heroTitle: 'preview',
-	heroLead:
-		'add your project details to get a checklist of what a reviewer would flag',
 	repoLabel: 'Code repo URL',
 	repoPlaceholder: 'Enter git link here...',
 	repoHint: 'github, gitlab, bitbucket, codeberg, gitea, hc git… any public git host',
 	demoLabel: 'Demo URL',
 	demoPlaceholder: 'Enter demo link here...',
 	demoHint: 'playable link, released build, or demo video (hardware)',
-	typeLabel: 'Project type',
 	typeHardware: 'hardware',
 	typeSoftware: 'software',
-	yswsLabel: 'Select YSWS (optional)',
-	yswsNone: 'not sure yet / not listed',
-	yswsHint: 'checks against the specific rules',
 	hackatimeLabel: 'Select hackatime project(s) (optional)',
 	hackatimeConnect: 'connect hackatime',
-	hackatimeConnected: (vars: { username: string }) => `connected as @${vars.username}`,
 	hackatimeDisconnect: 'disconnect',
 	hackatimeNotConfigured:
 		'hackatime login isn’t configured, please contact @nirvaannn',
 	hackatimeProjectsNone: 'no hackatime projects found on your account yet',
 	hackatimeSelected: (n: number) => (n === 1 ? '1 project selected' : `${n} projects selected`),
-	hackatimePickNone: 'no projects selected',
 	hackatimeOptional: 'optional — link hackatime to check your logged hours:',
 	submit: 'GO!',
 	howItWorksTitle: 'how it works',
@@ -165,7 +157,7 @@ export const checks = {
 	},
 	readme_detailed: {
 		t: 'README has all the required details',
-		d: 'what it is, how it works, setup/build instructions & images all present!',
+		d: 'this should include what it is, how it works, setup/build instructions & images!',
 		step: 'Fill in the missing README details',
 		fix: 'add to the readme what the project is, features, how it works, how to run/build/play it, plus images!'
 	},
@@ -173,7 +165,29 @@ export const checks = {
 		t: 'playable / demo link provided',
 		d: 'a shipped project should be experienceable by anyone',
 		step: 'Add a playable / demo link',
-		fix: 'host your project (vercel, nest, itch.io…) or record a demo video (for hardware), then add the link (hosted on Hack Club CDN)'
+		// wording depends on what the project is (type + jev's subtype)
+		fix: (vars: { type: string; subtype: string | null }) => {
+			const bySubtype: Record<string, string> = {
+				'web-app': 'deploy it (vercel, hack club nest, github pages etc.) and add the public url',
+				'desktop-app':
+					'make a github release with a build per os and link the release, or link a store/homebrew page',
+				'cli-tool':
+					'make a github release with a compiled binary for each os and link the release',
+				'library':
+					'publish to npm/pypi/crates, or use a github release',
+				'browser-extension': 'link the release zip or web store page',
+				'chat-bot': 'link to a slack channel with the bot active',
+				'mobile-app':
+					'link the play / app store listing, apk release, or (ios only) a demo video',
+				'game': 'host a web build on itch.io or attach builds to a github release, then add the link'
+			};
+			if (vars.type === 'hardware' || vars.subtype?.startsWith('hardware-'))
+				return 'record a demo video of your project working, host it on the hack club cdn (or youtube), then add the link';
+			return (
+				bySubtype[vars.subtype ?? ''] ??
+				'host your project (vercel, hack club nest, github pages, itch.io…) or attach a build to a github release, then add the link'
+			);
+		}
 	},
 	demo_is_not_repo: {
 		t: `demo link isn't the repo`,
