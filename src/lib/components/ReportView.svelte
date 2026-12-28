@@ -33,7 +33,11 @@
 		almost: R.sublineAlmost,
 		'needs-work': R.sublineNeedsWork
 	} as const;
-	const statusIcon = { ready: '✓', almost: '~', 'needs-work': '!' } as const;
+	const statusIcon = {
+		ready: '/status-ready.svg',
+		almost: '/status-almost.svg',
+		'needs-work': '/status-needs-work.svg'
+	} as const;
 
 	let metaBits = $derived(
 		[
@@ -83,7 +87,9 @@
 </header>
 
 <div class="statusline">
-	<div class="statuscircle {report.status}">{statusIcon[report.status]}</div>
+	<div class="statuscircle {report.status}">
+		<img src={statusIcon[report.status]} alt={headlines[report.status]} />
+	</div>
 	<div>
 		<h1 style="font-size:32px">{headlines[report.status]}</h1>
 		<p style="margin:2px 0 0;color:var(--ink-soft)">{sublines[report.status]}</p>

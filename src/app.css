@@ -554,6 +554,13 @@ label.field > span {
 	font-size: 34px;
 	color: var(--hc-paper);
 }
+.statuscircle img {
+	width: 68px;
+	height: 68px;
+	object-fit: contain;
+	display: block;
+	transform: translateY(9px) scale(1.12);
+}
 .statuscircle.ready {
 	background: var(--hc-green);
 }
