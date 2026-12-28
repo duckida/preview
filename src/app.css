@@ -711,6 +711,36 @@ label.field > span {
 	font-size: 13px;
 	padding: 30px 0 10px;
 }
+.footer p {
+	margin: 0;
+}
+.footer-tagline {
+	padding-bottom: 6px;
+}
+.footer-credit {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+.footer-credit a {
+	color: inherit;
+}
+.footer-credit a:hover {
+	color: var(--red-ink);
+}
+.footer-credit code {
+	font-family: var(--hc-font-mono, ui-monospace, monospace);
+	font-size: 12px;
+	padding: 1px 6px;
+	border-radius: 5px;
+	background: var(--surface);
+	border: var(--border);
+}
+.footer-dot {
+	opacity: 0.65;
+}
 
 /* checking-in-progress bar */
 .progress {

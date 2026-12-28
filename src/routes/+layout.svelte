@@ -3,13 +3,15 @@
 	import '@hackclub/theme/components/button';
 	import '@hackclub/theme/components/theme-toggle';
 	import '../app.css';
-	import { app, nav } from '$lib/strings';
+	import { app, nav, footer } from '$lib/strings';
+	import type { LayoutData } from './$types';
+	import type { Snippet } from 'svelte';
 	import { dev } from '$app/environment';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 
 	injectAnalytics({ mode: dev ? 'development' : 'production' });
 
-	let { children } = $props();
+	let { data, children }: { data: LayoutData; children: Snippet } = $props();
 </script>
 
 <div class="container">
@@ -21,5 +23,18 @@
 		</nav>
 	</header>
 	{@render children()}
-	<footer class="footer">preview — pre-review for hack club shippers</footer>
+	<footer class="footer">
+		<p class="footer-tagline">{footer.tagline}</p>
+		<p class="footer-credit">
+			{footer.madeWith}
+			<a href={footer.authorUrl} target="_blank" rel="noopener noreferrer"
+				><strong>{footer.author}</strong></a
+			>
+			<span class="footer-dot">·</span>
+			{footer.buildLabel}
+			<a href={data.build.url} target="_blank" rel="noopener noreferrer"
+				><code>{data.build.id}</code></a
+			>
+		</p>
+	</footer>
 </div>

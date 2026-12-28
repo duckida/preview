@@ -15,6 +15,15 @@ export const nav = {
 	newCheck: 'new check'
 } as const;
 
+export const footer = {
+	tagline: 'preview — pre-review for hack club shippers',
+	madeWith: 'made with 💖 by',
+	author: 'nirvaan',
+	authorUrl: 'https://app.slack.com/client/E09V59WQY1E/U0AF7QR9J77',
+	buildLabel: 'build',
+	buildUrl: 'https://github.com/duckida/preview'
+} as const;
+
 export const home = {
 	heroTitle: 'preview',
 	repoLabel: 'Code repo URL',
