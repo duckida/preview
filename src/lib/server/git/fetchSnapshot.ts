@@ -13,6 +13,9 @@ import { planRepoFetch, type RepoCandidate } from './planFetch';
 const MAX_TARBALL_BYTES = 40 * 1024 * 1024; // 40 MB compressed
 const MAX_EXTRACT_BYTES = 120 * 1024 * 1024; // 120 MB uncompressed
 const MAX_FILES = 20_000;
+// a large repo tarball can take well over 15s to stream through on a busy
+// serverless egress link — the timeout covers the whole body download too
+const TARBALL_TIMEOUT_MS = 60_000;
 const TEXT_KEEP_MAX = 256 * 1024; // per-file cap for text retention
 const IMAGE_KEEP_MAX = 400 * 1024; // per-image cap for the report card
 
@@ -52,16 +55,18 @@ export async function fetchRepoSnapshot(
 	);
 	if (candidates.length === 0) throw new Error('no-candidates');
 
-	let lastErr: unknown = null;
+	let firstErr: unknown = null;
 	for (const candidate of candidates) {
 		try {
 			return await downloadAndSnapshot(parsed, candidate, commitCount, commitCountIsFloor, onLog);
 		} catch (err) {
-			lastErr = err;
+			firstErr ??= err;
 			onLog?.(`${candidate.branch}: ${(err as Error)?.message ?? err}`);
 		}
 	}
-	throw lastErr ?? new Error('fetch-failed');
+	// surface the preferred branch's real error (e.g. a timeout) instead of
+	// letting a later fallback branch's 404 overwrite it
+	throw firstErr ?? new Error('fetch-failed');
 }
 
 async function downloadAndSnapshot(
@@ -75,7 +80,7 @@ async function downloadAndSnapshot(
 	const res = await fetch(candidate.tarballUrl, {
 		headers: { 'user-agent': 'preview.hackclub.tools (sveltekit)' },
 		redirect: 'follow',
-		signal: AbortSignal.timeout(15_000)
+		signal: AbortSignal.timeout(TARBALL_TIMEOUT_MS)
 	});
 	if (!res.ok || !res.body) throw new Error(`tarball-http-${res.status}`);
 
