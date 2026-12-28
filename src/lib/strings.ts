@@ -54,7 +54,17 @@ export const report = {
 	editInputs: 'edit details',
 	back: '← back',
 	nextSteps: 'what to do next',
-	nextStepsEmpty: 'nothing left here, time to ship it!',
+	/** always the last item on the list, whatever the report status */
+	shipStep: 'ship it',
+	/** leads the bullet points shown under `shipStep` */
+	shipNotesIntro: 'don’t forget:',
+	/** human-written bullet points shown under `shipStep`. edit freely! */
+	shipNotes: [
+    "make sure your readme isn't ai generated",
+    "declare all ai use honestly (most ysws only accept 30% ai)",
+    "link all your hackatime projects",
+    "make sure your demo works (try in incognito tab too)",
+	] as string[],
 	shipButton: (ysws: string) => `ship to ${ysws} →`,
 	shipPlaceholder:
 		'“ship to ysws” is wired up for programs that expose a submission API. yours isn’t hooked up yet.',
@@ -91,6 +101,7 @@ export const report = {
 	debugLogs: 'debug logs',
 	terminalEmpty: '(waiting for log…)',
 	inspectWaiting: 'fetching your README…',
+	inspectMissing: 'no README found in this repo',
 	noJsHint: 'please enable javascript!',
 	stageLabels: {
 		fetch: 'fetching your repo',

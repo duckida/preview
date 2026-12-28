@@ -663,6 +663,10 @@ label.field > span {
 	color: var(--hc-orange);
 	font-weight: var(--hc-weight-bold);
 }
+.nextsteps .step.ship::marker {
+	color: var(--hc-green);
+	font-weight: var(--hc-weight-bold);
+}
 
 .sectionhead {
 	margin: 26px 0 12px;

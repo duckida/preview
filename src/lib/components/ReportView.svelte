@@ -181,11 +181,8 @@
 
 	<aside class="rail nextsteps card wobble2">
 		<h2 class="sectionhead" style="margin-top:0">{R.nextSteps}</h2>
-		{#if nextSteps.length === 0}
-			<p class="hint">{R.nextStepsEmpty}</p>
-		{:else}
-			<ol class="steps">
-				{#each nextSteps as s (s.id)}
+		<ol class="steps">
+			{#each nextSteps as s (s.id)}
 					<li class="step {s.severity}">
 						<div class="t">{s.step ?? s.title}</div>
 						{#if s.fix}<div class="d">{s.fix}</div>{/if}
@@ -198,8 +195,19 @@
 						{/if}
 					</li>
 				{/each}
+
+				<li class="step ship">
+					<div class="t">{R.shipStep}</div>
+					{#if R.shipNotes.length > 0}
+						<div class="d">{R.shipNotesIntro}</div>
+					{/if}
+					<ul class="fixlist">
+						{#each R.shipNotes as note (note)}
+							<li>{note}</li>
+						{/each}
+					</ul>
+				</li>
 			</ol>
-		{/if}
 	</aside>
 </div>
 

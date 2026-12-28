@@ -41,20 +41,20 @@ export const GET: RequestHandler = ({ url, locals }) => {
 				stage('fetch');
 				const snapshot = await fetchRepoSnapshot(parsed, log);
 
-				// let the /check page swap its decorative sample for the real readme
-				if (snapshot.readme?.text) {
-					send({
-						type: 'readme',
-						name: snapshot.readme.path,
-						lines: snapshot.readme.text
-							.split('\n')
-							.slice(0, 64)
-							.map((l) => {
-								l = l.replace(/\s+$/, '');
-								return l.length > 96 ? l.slice(0, 93) + '…' : l;
-							})
-					});
-				}
+				// let the /check page swap its decorative sample for the real readme.
+				// always sent, so the page stops saying "fetching" even without a README
+				send({
+					type: 'readme',
+					name: snapshot.readme?.path ?? null,
+					missing: !snapshot.readme?.text,
+					lines: (snapshot.readme?.text ?? '')
+						.split('\n')
+						.slice(0, 64)
+						.map((l) => {
+							l = l.replace(/\s+$/, '');
+							return l.length > 96 ? l.slice(0, 93) + '…' : l;
+						})
+				});
 
 				let hackatime: CheckInput['hackatime'] = null;
 				if (locals.hackatimeToken) {

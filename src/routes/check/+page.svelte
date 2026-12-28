@@ -22,6 +22,7 @@
 		report = null;
 		failed = null;
 		readmeFile = null;
+		readmeMissing = false;
 
 		es = new EventSource(`/api/check-stream${page.url.search}`);
 		es.onmessage = (e) => {
@@ -38,6 +39,7 @@
 			} else if (m.type === 'log') {
 				logLines = [...logLines, m.line];
 			} else if (m.type === 'readme') {
+				readmeMissing = m.missing === true;
 				if (Array.isArray(m.lines)) {
 					readmeFile = {
 						name: typeof m.name === 'string' ? m.name : 'README.md',
@@ -70,6 +72,8 @@
 	// the repo's actual README, streamed from the server once fetched
 	type ReadmeSeg = { c?: string; t: string };
 	let readmeFile = $state<{ name: string; lines: string[] } | null>(null);
+	// set once the repo is fetched and turned out to have no README
+	let readmeMissing = $state(false);
 
 	// light markdown-ish highlighting for real readme lines
 	function linkify(text: string): ReadmeSeg[] {
@@ -142,6 +146,10 @@
 							</div>
 						</div>
 					</div>
+				</div>
+			{:else if readmeMissing}
+				<div class="iclip ifetching">
+					<span class="ifetch-text">{R.inspectMissing}</span>
 				</div>
 			{:else}
 				<div class="iclip ifetching">
