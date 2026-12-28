@@ -33,7 +33,7 @@
 			<span class="footer-dot">·</span>
 			{footer.buildLabel}
 			<a href={data.build.url} target="_blank" rel="noopener noreferrer"
-				><code>{data.build.id}</code></a
+				><span class="footer-build">{data.build.id}</span></a
 			>
 		</p>
 	</footer>

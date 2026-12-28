@@ -730,13 +730,8 @@ label.field > span {
 .footer-credit a:hover {
 	color: var(--red-ink);
 }
-.footer-credit code {
+.footer-build {
 	font-family: var(--hc-font-mono, ui-monospace, monospace);
-	font-size: 12px;
-	padding: 1px 6px;
-	border-radius: 5px;
-	background: var(--surface);
-	border: var(--border);
 }
 .footer-dot {
 	opacity: 0.65;
