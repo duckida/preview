@@ -67,32 +67,8 @@
 	const stageLabel = $derived(stageKey ? (R.stageLabels[stageKey] ?? stageKey) : null);
 	const repoParam = $derived(page.url.searchParams.get('repo') ?? '');
 
-	// decorative sample README that scrolls under the magnifier until the real one streams in
-	type ReadmeSeg = { c?: string; t: string };
-	const readmeSample: ReadmeSeg[][] = [
-		[{ c: 'mdh', t: '# ' }, { c: 'mdht', t: 'Neopixel Name Badge' }],
-		[],
-		[{ t: 'A PCB badge that spells my name in' }],
-		[{ t: 'WS2812B LEDs, driven by an ' }, { c: 'mdn', t: 'ATtiny85' }, { t: '.' }],
-		[],
-		[{ c: 'mdh', t: '## ' }, { c: 'mdht', t: 'How it works' }],
-		[],
-		[{ c: 'mdl', t: '- ' }, { t: 'MCU bit-bangs the LED data line' }],
-		[{ c: 'mdl', t: '- ' }, { t: '800kHz protocol, ' }, { c: 'mdn', t: '12' }, { t: ' LEDs chained' }],
-		[{ c: 'mdl', t: '- ' }, { t: 'coin-cell powered, ~' }, { c: 'mdn', t: '6h' }, { t: ' runtime' }],
-		[],
-		[{ c: 'mdh', t: '## ' }, { c: 'mdht', t: 'Building' }],
-		[],
-		[{ c: 'mdl', t: '1. ' }, { t: 'order the PCB from the ./pcb folder' }],
-		[{ c: 'mdl', t: '2. ' }, { t: 'flash firmware.ino with avrdude' }],
-		[{ c: 'mdl', t: '3. ' }, { t: 'solder caps close to VCC!' }],
-		[],
-		[{ t: 'demo: ' }, { c: 'mdu', t: 'https://youtu.be/dQw4w9WgXcQ' }],
-		[],
-		[{ c: 'mdc', t: 'made for hack club <3' }]
-	];
-
 	// the repo's actual README, streamed from the server once fetched
+	type ReadmeSeg = { c?: string; t: string };
 	let readmeFile = $state<{ name: string; lines: string[] } | null>(null);
 
 	// light markdown-ish highlighting for real readme lines
@@ -119,9 +95,7 @@
 		return linkify(line);
 	}
 
-	const displayLines = $derived(readmeFile ? readmeFile.lines.map(readmeSegs) : readmeSample);
-	const docKey = $derived(readmeFile?.name ?? 'sample');
-	const docName = $derived(readmeFile?.name.split('/').pop() ?? R.inspectSampleFile);
+	const displayLines = $derived(readmeFile ? readmeFile.lines.map(readmeSegs) : []);
 </script>
 
 <noscript>
@@ -149,29 +123,31 @@
 		<p class="hint" style="word-break:break-all;margin:4px 0 16px">{repoParam}</p>
 
 		<div class="inspectwin" aria-hidden="true">
-			<div class="iclip">
-				<span class="itab">{docName}</span>
-				{#key docKey}
+			{#if readmeFile}
+				<div class="iclip">
+					<span class="itab">{readmeFile.name.split('/').pop()}</span>
 					<div class="iscroll">
 						{@render readmeHalf()}
 						{@render readmeHalf()}
 					</div>
-				{/key}
-			</div>
-			<div class="ilens">
-				<div class="ibob">
-					<div class="iglass">
-						<div class="imag">
-							{#key docKey}
+				</div>
+				<div class="ilens">
+					<div class="ibob">
+						<div class="iglass">
+							<div class="imag">
 								<div class="iscroll">
 									{@render readmeHalf()}
 									{@render readmeHalf()}
 								</div>
-							{/key}
+							</div>
 						</div>
 					</div>
 				</div>
-			</div>
+			{:else}
+				<div class="iclip ifetching">
+					<span class="ifetch-text">{R.inspectWaiting}</span>
+				</div>
+			{/if}
 		</div>
 
 		<p class="inspectstage">

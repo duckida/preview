@@ -780,6 +780,29 @@ label.field > span {
 	padding: 2px 10px;
 	background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
+/* empty state before the real readme streams in */
+.iclip.ifetching {
+	display: grid;
+	place-items: center;
+	border-style: dashed;
+	border-color: var(--line-strong);
+	background: transparent;
+}
+.ifetch-text {
+	font-family: var(--hc-font-mono);
+	font-size: 13px;
+	color: var(--ink-soft);
+	animation: inspectFetchPulse 1.8s ease-in-out infinite;
+}
+@keyframes inspectFetchPulse {
+	0%,
+	100% {
+		opacity: 0.45;
+	}
+	50% {
+		opacity: 1;
+	}
+}
 .iscroll {
 	animation: inspectScroll 22s linear infinite;
 	will-change: transform;
@@ -981,6 +1004,7 @@ label.field > span {
 	.ilens,
 	.ibob,
 	.imag,
+	.ifetch-text,
 	.progress .fill::after {
 		animation: none;
 	}
