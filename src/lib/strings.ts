@@ -68,7 +68,8 @@ export const report = {
 	/** leads the bullet points shown under `shipStep` */
 	shipNotesIntro: 'don’t forget:',
 	/** human-written bullet points shown under `shipStep`. edit freely! */
-	shipNotes: [
+  shipNotes: [
+    "add a screenshot / image (not logo) as your project image",
     "make sure your readme isn't ai generated",
     "declare all ai use honestly (most ysws only accept 30% ai)",
     "link all your hackatime projects",
