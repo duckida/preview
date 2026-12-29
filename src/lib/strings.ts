@@ -396,6 +396,12 @@ export const checkNotes = {
 		d: 'hand-wired build — this takes the place of a schematic, so reviewers need it',
 		fix: 'add a wiring diagram image (a clear photo of the wiring or a fritzing sketch is fine) to the repo'
 	},
+	secrets_only_defaults: {
+		d: 'the committed env file(s) only hold defaults / placeholders — still nicer to ship a .env.example instead'
+	},
+	secrets_unread: {
+		d: 'couldn’t read some of these files to check their contents'
+	},
 	sub_cli_pkg_only: {
 		d: 'found a package host listing, but no compiled binary on a release',
 		fix: 'also cut a github release with a compiled binary per os and link it in the README'

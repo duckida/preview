@@ -66,8 +66,10 @@ const RX = {
 	license: /^(licen[cs]e?|copying|notice)(\.[a-z]+)?$/i,
 	gitignore: /^\.gitignore$/i,
 	junk: /(^|\/)(node_modules|__pycache__|\.idea|dist|build)\/|(^|\/)(\.DS_Store|Thumbs\.db)$/i,
-	secret:
-		/(^|\/)(\.env(?!\.(example|sample|template|dist)\b)[^\/]*$|\.env$|.*\.pem$|id_rsa$|credentials\.json$|secrets\.(json|ya?ml|toml)$)/i,
+	/* always a secret, whatever the content: a private key or a credentials blob */
+	secretFile: /(^|\/)(.*\.pem|id_rsa|credentials\.json)$/i,
+	/* env-style files: only a leak if the values inside look real (see looksLikeTemplate) */
+	secretEnv: /(^|\/)(\.env(?!\.(example|sample|template|dist)\b)[^\/]*$|\.env$|secrets\.(json|ya?ml|toml)$)/i,
 	bom: /(^|\/)bom[\w\- ]*\.(csv|tsv|md|xlsx|ods)$/i,
 	pcbSource: /\.(kicad_pro|kicad_pcb|kicad_sch|sch|brd|epro|PrjPcb)$/i,
 	schematicSource: /\.(kicad_sch|sch)$/i,
@@ -97,6 +99,58 @@ const RX = {
 // common in clis, and a dockerfile alone doesn't make something a web app
 const PY_WEB_FRAMEWORK =
 	/\b(flask|fastapi|django|streamlit|uvicorn|gunicorn|nicegui|gradio|reflex|solara|litestar|dash)\b/i;
+
+/* ── secret content classification ────────────────────────────────── */
+
+/** values that stand in for a real one: <your_key>, xxx, change-me, … */
+const PLACEHOLDER_VALUE =
+	/^(<[^>]*>|\[[^\]]*\]|\{[^}]*\}|\(.*\)|x{3,}|\*{3,}|\.{3,}|-+|~+|…|your[ _-].*|my[ _-].*|change[ _-]?me|replace[ _-]?(me|this|with).*|.*(replace|your[_ -]?(key|token|secret)|dummy).*|todo.*|tbd|fixme.*|example.*|sample.*|placeholder.*|dummy.*|fake.*|insert[ _-].*|fill[ _-].*|.*[_-]here|here|none|null|nil)$/i;
+/** defaults nobody minds seeing: flags, numbers, local/dev addresses */
+const DEFAULT_VALUE = /^(true|false|\d+|.*\b(localhost|127\.0\.0\.1|example\.(com|org|net|dev))\b.*)$/i;
+/** only keys with a name like this hold a secret — APP_NAME=preview is a value, not a leak */
+const SECRET_KEY = /KEY|SECRET|TOKEN|PASSW?O?RD?|PWD|API|AUTH|CREDENTIAL|PRIVATE|CERT|DSN|SALT/i;
+/** a connection string only matters when it carries a password */
+const CREDS_IN_URL = /^[a-z][\w+.-]*:\/\/[^\s/@:]+:[^\s/@]+@/i;
+/** well-known token shapes — a leak whatever the key is called */
+const TOKEN_VALUE =
+	/\b(sk-[A-Za-z0-9_-]{16,}|sk-(live|test)_[A-Za-z0-9]{8,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_\-]{20,}|hooks\.slack\.com\/services\/|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.)/;
+/** long, mixed letters/digits/symbols, no spaces: generated rather than typed */
+const HIGH_ENTROPY = /^(?=[^\s]{24,}$)(?=[^\s]*[A-Za-z])(?=[^\s]*\d)(?=[^\s]*[^A-Za-z0-9])/;
+/** a value under a PUBLIC_* style name (or a version / path / name) isn't a secret */
+const PUBLIC_KEY = /(^|_)PUBLIC(_|$)|VERSION|_ENV(IRONMENT)?$|_NAME$|_TITLE$|_PATH$|_DIR(ECTORY)?$/i;
+/** a KEY=VALUE / KEY: VALUE line, as found in .env, secrets.json-ish and secrets.yaml files */
+const ASSIGNMENT = /^\s*(?:export\s+)?["']?([A-Za-z_][\w.\-]*)["']?\s*[=:]\s*(.*)$/;
+
+/**
+ * true when an env-style file holds no real values — only blanks, placeholders
+ * and harmless defaults. a file we can't find a single assignment in isn't
+ * trusted (it may be a format we don't parse), so that returns false.
+ */
+export function looksLikeTemplate(text: string): boolean {
+	let assignments = 0;
+	for (const rawLine of text.split(/\r?\n/)) {
+		const line = rawLine.trim();
+		if (!line || line.startsWith('#') || line.startsWith('//')) continue;
+		const m = ASSIGNMENT.exec(line);
+		if (!m) continue;
+		const key = m[1];
+		const value = m[2].trim().replace(/^["']|["',;\s]+$/g, '').trim();
+		if (!value || /^\$\{.*\}$/.test(value)) continue; // blank or references another var
+		assignments++;
+		if (PLACEHOLDER_VALUE.test(value) || DEFAULT_VALUE.test(value)) continue;
+		// a known token shape is a leak whatever it's called; otherwise the key has
+		// to look secret-like and the value real (generated, or a url with a password)
+		const urlKey = /_URL$|_URI$|DATABASE|DSN/.test(key);
+		const looksReal = HIGH_ENTROPY.test(value) || !urlKey;
+		if (
+			TOKEN_VALUE.test(value) ||
+			(urlKey && CREDS_IN_URL.test(value)) ||
+			(SECRET_KEY.test(key) && !PUBLIC_KEY.test(key) && !urlKey && looksReal)
+		)
+			return false;
+	}
+	return assignments > 0;
+}
 
 /* ── demo url classification ──────────────────────────────────────── */
 
@@ -231,12 +285,6 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 		out.push(result('multiple_commits', 'repo', 'note'));
 	}
 
-	const rootFiles = paths.filter(
-		(p) => !p.includes('/') && !/^\./.test(p) && !RX.license.test(p) && !/^readme(\.\w+)?$/i.test(p)
-	);
-	if (rootFiles.length <= 12) out.push(result('root_not_cluttered', 'repo', 'pass'));
-	else out.push(result('root_not_cluttered', 'repo', 'warn', { rootFiles: rootFiles.length }));
-
 	const junk = paths.filter((p) => RX.junk.test(p)).slice(0, 5);
 	if (junk.length === 0) out.push(result('no_junk_files', 'repo', 'pass'));
 	else
@@ -245,9 +293,27 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 			detail: `harmless, but worth cleaning up: ${junk.join(', ')}`
 		});
 
-	const secrets = paths.filter((p) => RX.secret.test(p)).slice(0, 5);
-	if (secrets.length === 0) out.push(result('no_secrets', 'repo', 'pass'));
-	else out.push(result('no_secrets', 'repo', 'fail', { files: secrets.join(', ') }));
+	// key files and credentials blobs are a leak on sight; env-style files only
+	// count as one when the values inside look real (a committed .env.production
+	// with defaults and no keys is a template, not a leak)
+	const secretFiles = snapshot.files.filter((f) => RX.secretFile.test(f.path));
+	const envFiles = snapshot.files.filter((f) => RX.secretEnv.test(f.path));
+	const leakedEnv = envFiles.filter((f) => !f.text || !looksLikeTemplate(f.text));
+	const templateOnly = envFiles.length > 0 && leakedEnv.length === 0 && secretFiles.length === 0;
+	if (secretFiles.length === 0 && leakedEnv.length === 0) {
+		if (templateOnly) {
+			input.onLog?.(`secrets: ${envFiles.map((f) => f.path).join(', ')} → only default/placeholder values`);
+			out.push({
+				...result('no_secrets', 'repo', 'note', { files: envFiles.map((f) => f.path).join(', ') }, N.secrets_only_defaults.d)
+			});
+		} else out.push(result('no_secrets', 'repo', 'pass'));
+	} else {
+		const names = [...secretFiles, ...leakedEnv].map((f) => f.path);
+		const unread = leakedEnv.filter((f) => !f.text).map((f) => f.path);
+		out.push(
+			result('no_secrets', 'repo', 'fail', { files: names.join(', ') }, unread.length ? N.secrets_unread.d : undefined)
+		);
+	}
 
 	if (has(RX.gitignore)) out.push(result('gitignore_present', 'repo', 'pass'));
 	else out.push(result('gitignore_present', 'repo', 'note'));
@@ -340,6 +406,15 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 	/* hardware-only checks — regex discovery, widened by the llm manifest */
 	input.onStage?.('build');
 	if (type === 'hardware') {
+		// file layout is a hardware concern: firmware/, cad/, docs/ next to each other.
+		// software repos legitimately carry many root-level config files (package.json,
+		// vite.config.ts, tsconfig.json, …), so they aren't judged on this.
+		const rootFiles = paths.filter(
+			(p) => !p.includes('/') && !/^\./.test(p) && !RX.license.test(p) && !/^readme(\.\w+)?$/i.test(p)
+		);
+		if (rootFiles.length <= 12) out.push(result('root_not_cluttered', 'hardware', 'pass'));
+		else out.push(result('root_not_cluttered', 'hardware', 'warn', { rootFiles: rootFiles.length }));
+
 		const bom = find(RX.bom) ?? manifest?.bom ?? null;
 		if (bom) {
 			out.push(result('hw_bom', 'hardware', 'pass', undefined, llmTag(!find(RX.bom))));

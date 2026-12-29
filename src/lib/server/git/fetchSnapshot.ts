@@ -24,6 +24,8 @@ const TEXT_NAME_PATTERNS = [
 	/^licen[cs]e?(\.\w+)?$/i,
 	/^copying(\.\w+)?$/i,
 	/^\.gitignore$/i,
+	/^\.env(\.\w+)?$/i,
+	/^secrets\.(json|ya?ml|toml)$/i,
 	/^package\.json$/i,
 	/^journal\.md$/i,
 	/^devlog\.md$/i,
