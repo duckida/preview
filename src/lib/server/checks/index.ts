@@ -539,7 +539,17 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 				break;
 			}
 			case 'game': {
-				if (ITCH.test(readmeText)) out.push(result('sub_game_release', 'software', 'pass'));
+				// a web game's "build" is the hosted url itself — a public, non-tunnel
+				// demo link (custom domain, *.vercel.app, hackclub.app…) is playable
+				const hostedPlay =
+					!!demoUrl &&
+					!isRepoUrl(demoUrl, parsed) &&
+					classifyDemoHost(demoUrl, type, subtype.subtype).severity === 'pass';
+				if (hostedPlay) {
+					const row = result('sub_game_release', 'software', 'pass');
+					row.detail = N.sub_game_hosted.d;
+					out.push(row);
+				} else if (ITCH.test(readmeText)) out.push(result('sub_game_release', 'software', 'pass'));
 				else {
 					const rel = await releases();
 					if (rel.state === 'binaries') out.push(result('sub_game_release', 'software', 'pass'));

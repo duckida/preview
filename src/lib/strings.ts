@@ -341,10 +341,10 @@ export const checks = {
 		fix: 'in the README: list the os + arch each build was tested on and its requirements, and how to open it the first time (windows: “more info → run anyway” for smartScreen; mac: right-click → open)'
 	},
 	sub_game_release: {
-		t: 'game: playable build or itch link',
+		t: 'game: playable build or hosted link',
 		d: 'source code alone isn’t playable',
 		step: 'Publish a playable build',
-		fix: 'host a web build on itch.io (play-in-browser) or ship builds via github releases — for web games make sure the demo link goes to the game, not the repo. google drive & random file hosts get rejected'
+		fix: 'for a web game, paste the hosted game url (not the repo) as the demo link — itch.io, vercel, or your own domain all work. otherwise ship builds via github releases. google drive & random file hosts get rejected'
 	},
 	sub_cli_pkg: {
 		t: 'cli: compiled binary on a release page',
@@ -416,6 +416,9 @@ export const checkNotes = {
 	},
 	sub_python_binary_packager: {
 		d: 'packager config found in the repo'
+	},
+	sub_game_hosted: {
+		d: 'the demo link is a hosted, playable web build'
 	},
 	sub_release_unchecked: {
 		d: 'couldn’t check releases automatically — make sure a compiled binary is attached to a github release'
