@@ -16,7 +16,7 @@ export const nav = {
 } as const;
 
 export const footer = {
-	tagline: 'preview — pre-review for hack club shippers',
+	tagline: 'pre-review for hack club shippers',
 	madeWith: 'made with 💖 by',
 	author: 'nirvaan',
 	authorUrl: 'https://hackclub.slack.com/team/U0AF7QR9J77',
@@ -72,7 +72,7 @@ export const report = {
     "add a screenshot / image (not logo) as your project image",
     "make sure your readme isn't ai generated",
     "declare all ai use honestly (most ysws only accept 30% ai)",
-    "link all your hackatime projects",
+    "ensure your full name is set at auth.hackclub.com",
     "make sure your demo works (try in incognito tab too)",
 	] as string[],
 	shipButton: (ysws: string) => `ship to ${ysws} →`,
