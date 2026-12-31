@@ -26,6 +26,9 @@ export const footer = {
 
 export const home = {
 	heroTitle: 'preview',
+	heroTagLead: 'pre review',
+	heroTag: 'for hack club projects',
+	steps: ['add your project details', 'get a personalized checklist'],
 	repoLabel: 'Code repo URL',
 	repoPlaceholder: 'Enter git link here...',
 	repoHint: 'github, gitlab, bitbucket, codeberg, gitea, hc git… any public git host',
@@ -42,13 +45,7 @@ export const home = {
 	hackatimeProjectsNone: 'no hackatime projects found on your account yet',
 	hackatimeSelected: (n: number) => (n === 1 ? '1 project selected' : `${n} projects selected`),
 	hackatimeOptional: 'optional — link hackatime to check your logged hours:',
-	submit: 'GO!',
-	howItWorksTitle: 'how it works',
-	howItWorks: [
-		'preview reads your public repo & demo',
-		'it runs the same checks a first reviewer runs: README, demo link, files, and hackatime…',
-		'fix the problems, re-check, and ship it!'
-	]
+	submit: 'GO!'
 } as const;
 
 export const report = {
