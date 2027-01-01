@@ -1154,18 +1154,19 @@ label.field > span {
 }
 
 /* ─── /integrate — for YSWS organizers ──────────────────────────────── */
-.integrate {
-	max-width: 1150px;
-	margin: 0 auto;
-	padding: 10px 4px 30px;
+/* sections are <hc-section> bands: hero on a wash, then alternating
+   surface/plain bands; borderlines make the breaks explicit */
+.int-hero::part(inner) {
+	text-align: center;
+}
+.int-banded {
+	border-top: var(--border);
 }
 .int-title {
 	font-family: var(--font-display);
 	font-weight: var(--hc-weight-regular);
 	font-size: clamp(34px, 4.4vw, 56px);
 	line-height: 1.05;
-	text-align: center;
-	margin-top: 18px;
 }
 .int-tag {
 	text-align: center;
@@ -1315,9 +1316,9 @@ label.field > span {
 	}
 }
 
-/* headed sections (hackclub.com style — no card chrome) */
+/* headed sections (hackclub.com style — no card chrome). spacing comes from
+   the hc-section band's own padding */
 .int-section {
-	margin-top: clamp(44px, 7vh, 72px);
 	scroll-margin-top: 20px;
 }
 .int-h2 {
@@ -1375,6 +1376,12 @@ label.field > span {
 	font-size: 13px;
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
+	transition: color var(--hc-duration-fast) var(--hc-ease-out);
+}
+/* the ✓ after a successful copy */
+.int-copy-hint.done {
+	color: var(--hc-green);
+	font-size: 15px;
 }
 .int-snippet {
 	border-radius: var(--radius-small);
@@ -1410,6 +1417,12 @@ label.field > span {
 	font-weight: var(--hc-weight-bold);
 	font-size: 15px;
 	margin: 18px 0 2px;
+}
+.int-jump-wrap {
+	margin-top: 18px;
+}
+.int-jump-wrap hc-button {
+	width: fit-content;
 }
 @media (max-width: 860px) {
 	.int-embedcols {

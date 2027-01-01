@@ -28,12 +28,13 @@
 	<title>integrate · preview</title>
 </svelte:head>
 
-<main class="integrate">
-	<h1 class="int-title">
-		{S.titleLead}
-		<hc-gradient-text variant="rainbow">{S.titleAccent}</hc-gradient-text>
-	</h1>
-	<p class="int-tag">{S.tag}</p>
+<main>
+	<hc-section tone="wash" class="int-hero">
+		<h1 class="int-title">
+			{S.titleLead}
+			<hc-gradient-text variant="rainbow">{S.titleAccent}</hc-gradient-text>
+		</h1>
+		<p class="int-tag">{S.tag}</p>
 
 	<ol class="int-flow">
 		{#each S.steps as step, i}
@@ -85,7 +86,9 @@
 		<hc-button href="#embed" arrow>{S.ctaEmbed}</hc-button>
 		<hc-button href="#api" variant="secondary">{S.ctaApi}</hc-button>
 	</div>
+	</hc-section>
 
+	<hc-section tone="surface" class="int-banded" compact>
 	<section id="embed" class="int-section">
 		<h2 class="int-h2">{S.embedTitle}</h2>
 
@@ -114,13 +117,19 @@
 						>
 					</li>
 				</ul>
+
+				<div class="int-jump-wrap">
+					<hc-button href="#example" variant="secondary" size="sm">{S.ctaExample}</hc-button>
+				</div>
 			</div>
 
 			<!-- right: the copyables -->
 			<div class="int-embedcode">
 				<button type="button" class="int-urlpill" onclick={() => copy('url', S.embedUrlPlaceholder)}>
 					<code>{S.embedUrlPlaceholder}</code>
-					<span class="int-copy-hint">{copiedKey === 'url' ? S.copyUrlCopied : '⧉'}</span>
+					<span class={['int-copy-hint', copiedKey === 'url' && 'done']} aria-live="polite"
+						>{copiedKey === 'url' ? S.copyUrlCopied : '⧉'}</span
+					>
 				</button>
 
 				<p class="int-iframe-title">{S.iframeTitle}</p>
@@ -131,20 +140,26 @@
 					onclick={() => copy('iframe', iframeSnippet)}
 				>
 					<code>{iframeSnippet}</code>
-					<span class="int-copy-hint">{copiedKey === 'iframe' ? S.copyUrlCopied : '⧉'}</span>
+					<span class={['int-copy-hint', copiedKey === 'iframe' && 'done']} aria-live="polite"
+						>{copiedKey === 'iframe' ? S.copyUrlCopied : '⧉'}</span
+					>
 				</button>
 			</div>
 		</div>
 	</section>
+	</hc-section>
 
 	<!-- live example, always visible — loading="lazy" keeps it from running
 	     the check until it scrolls into view -->
-	<section class="int-section int-example">
-		<h3 class="int-h3">{S.exampleLabel}</h3>
-		<iframe class="int-live" src={S.exampleUrl} title="preview embed example" loading="lazy"
-		></iframe>
-	</section>
+	<hc-section class="int-banded" compact>
+		<section id="example" class="int-section int-example">
+			<h3 class="int-h3">{S.exampleLabel}</h3>
+			<iframe class="int-live" src={S.exampleUrl} title="preview embed example" loading="lazy"
+			></iframe>
+		</section>
+	</hc-section>
 
+	<hc-section tone="surface" class="int-banded" compact>
 	<section id="api" class="int-section int-api">
 		<img class="int-api-img" src="/api-soon.png" alt="" aria-hidden="true" />
 		<div>
@@ -165,4 +180,5 @@
 			</p>
 		</div>
 	</section>
+	</hc-section>
 </main>

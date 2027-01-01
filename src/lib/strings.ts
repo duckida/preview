@@ -64,6 +64,7 @@ export const integrate = {
 	],
 	ctaEmbed: 'embed into my flow',
 	ctaApi: 'integrate using the api',
+	ctaExample: 'jump below for an example',
 	embedTitle: 'embed preview into your flow',
 	apiTitle: 'integrate using the preview api',
 	apiBadge: 'coming soon',
@@ -71,7 +72,7 @@ export const integrate = {
 	apiContactBefore: 'want early access, or have program rules/guidelines to build in? message',
 	apiContactOr: 'or ask in',
 	copyUrlLabel: 'click to copy your embed url.',
-	copyUrlCopied: 'copied!',
+	copyUrlCopied: '✓',
 	embedUrlPlaceholder: 'https://preview.dino.icu/embed?repo=REPO_URL&demo=DEMO_URL&type=TYPE',
 	notes: [
 		'Replace REPO_URL with their Git repo',
