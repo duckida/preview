@@ -1243,7 +1243,27 @@ label.field > span {
 	box-shadow: var(--shadow-card);
 }
 
-/* api coming-soon badge */
+/* api coming-soon badge + mascot */
+.int-api {
+	display: flex;
+	gap: clamp(16px, 3vw, 32px);
+	align-items: flex-start;
+}
+.int-api-img {
+	flex: none;
+	width: clamp(120px, 14vw, 170px);
+	height: auto;
+}
+/* the line art is black-on-transparent — flip it in dark mode */
+:root.dark .int-api-img,
+:root[data-theme='dark'] .int-api-img {
+	filter: invert(1);
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']):not(.light) .int-api-img {
+		filter: invert(1);
+	}
+}
 .int-api-badge {
 	display: inline-block;
 	vertical-align: middle;

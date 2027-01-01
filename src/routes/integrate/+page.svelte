@@ -145,21 +145,24 @@
 		></iframe>
 	</section>
 
-	<section id="api" class="int-section">
-		<h2 class="int-h2">
-			{S.apiTitle}
-			<span class="int-api-badge">{S.apiBadge}</span>
-		</h2>
-		<p class="int-api-body">{S.apiBody}</p>
-		<p class="int-api-body" style="margin-top:10px">
-			{S.apiContactBefore}
-			<a href={S.customNote.userUrl} target="_blank" rel="noopener noreferrer"
-				>{S.customNote.user}</a
-			>
-			{S.apiContactOr}
-			<a href={S.customNote.channelUrl} target="_blank" rel="noopener noreferrer"
-				>{S.customNote.channel}</a
-			>
-		</p>
+	<section id="api" class="int-section int-api">
+		<img class="int-api-img" src="/api-soon.png" alt="" aria-hidden="true" />
+		<div>
+			<h2 class="int-h2">
+				{S.apiTitle}
+				<span class="int-api-badge">{S.apiBadge}</span>
+			</h2>
+			<p class="int-api-body">{S.apiBody}</p>
+			<p class="int-api-body" style="margin-top:10px">
+				{S.apiContactBefore}
+				<a href={S.customNote.userUrl} target="_blank" rel="noopener noreferrer"
+					>{S.customNote.user}</a
+				>
+				{S.apiContactOr}
+				<a href={S.customNote.channelUrl} target="_blank" rel="noopener noreferrer"
+					>{S.customNote.channel}</a
+				>
+			</p>
+		</div>
 	</section>
 </main>
