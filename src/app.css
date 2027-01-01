@@ -227,6 +227,21 @@ h3 {
 	font-size: clamp(17px, 1.7vw, 21px);
 	font-weight: var(--hc-weight-semibold);
 }
+.home-integrate {
+	margin: auto 0 0;
+	text-align: center;
+	color: var(--ink-soft);
+	font-size: 15px;
+	line-height: 1.4;
+}
+.home-integrate a {
+	color: var(--ink);
+	font-weight: var(--hc-weight-semibold);
+	text-decoration: underline;
+}
+.home-integrate a:hover {
+	color: var(--red-ink);
+}
 .home-side .footer {
 	margin-top: auto;
 	padding: 36px 0 4px;
@@ -1136,6 +1151,322 @@ label.field > span {
 	.imag {
 		transform: translate(calc(52px - 77.5cqw), -1px) scale(1.55);
 	}
+}
+
+/* ─── /integrate — for YSWS organizers ──────────────────────────────── */
+.integrate {
+	max-width: 1150px;
+	margin: 0 auto;
+	padding: 10px 4px 30px;
+}
+.int-title {
+	font-family: var(--font-display);
+	font-weight: var(--hc-weight-regular);
+	font-size: clamp(34px, 4.4vw, 56px);
+	line-height: 1.05;
+	text-align: center;
+	margin-top: 18px;
+}
+.int-tag {
+	text-align: center;
+	color: var(--ink-soft);
+	font-size: 17px;
+	max-width: 620px;
+	margin: 10px auto 0;
+}
+/* the three flow cards with hand-drawn arrows between them */
+.int-flow {
+	list-style: none;
+	margin: 34px 0 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: 1fr auto 1.25fr auto 1fr;
+	align-items: stretch;
+	gap: 14px;
+}
+.int-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	padding: 22px 20px;
+	gap: 12px;
+}
+.int-card-title {
+	font-family: var(--font-display);
+	font-weight: var(--hc-weight-regular);
+	font-size: 24px;
+	line-height: 1.15;
+	margin: 0;
+}
+.int-card-d {
+	margin: 0;
+	font-size: 14px;
+	color: var(--ink-soft);
+}
+.int-shot {
+	margin-top: 0;
+	width: 100%;
+}
+.int-shot img {
+	height: 170px;
+}
+.int-icon {
+	height: 170px;
+	display: grid;
+	place-items: center;
+	color: var(--ink);
+}
+.int-icon img {
+	height: 150px;
+	width: auto;
+	display: block;
+}
+/* single-image variant of .stepshot — the YSWS platform shot has no
+   light/dark pair, so it just shows as-is */
+.int-platform img {
+	border: var(--border);
+}
+.int-urlpill:focus-visible {
+	outline: none;
+	border-color: var(--hc-red);
+	box-shadow: var(--hc-shadow-focus);
+}
+/* live embed example, always visible under the copy section */
+.int-live {
+	display: block;
+	width: 100%;
+	height: 720px;
+	border: var(--border);
+	border-radius: var(--radius-small);
+	background: var(--paper);
+	box-shadow: var(--shadow-card);
+}
+
+/* api coming-soon badge */
+.int-api-badge {
+	display: inline-block;
+	vertical-align: middle;
+	font-family: var(--font);
+	font-size: 12.5px;
+	font-weight: var(--hc-weight-bold);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	background: var(--orange-tint);
+	color: var(--orange-ink);
+	border-radius: var(--radius-pill);
+	padding: 4px 14px;
+	margin-left: 10px;
+}
+.int-api-body {
+	margin: 14px 0 0;
+	font-size: 15.5px;
+}
+.int-arrow {
+	display: grid;
+	place-items: center;
+	color: var(--ink);
+}
+.int-arrow svg {
+	width: clamp(56px, 6vw, 96px);
+	height: auto;
+}
+@media (max-width: 860px) {
+	.int-flow {
+		grid-template-columns: 1fr;
+	}
+	.int-arrow svg {
+		transform: rotate(90deg);
+		width: 64px;
+	}
+}
+
+/* jump buttons under the flow: embed vs api */
+.int-ctas {
+	display: flex;
+	justify-content: center;
+	gap: 16px;
+	flex-wrap: wrap;
+	margin-top: 30px;
+}
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
+}
+
+/* headed sections (hackclub.com style — no card chrome) */
+.int-section {
+	margin-top: clamp(44px, 7vh, 72px);
+	scroll-margin-top: 20px;
+}
+.int-h2 {
+	font-family: var(--font-display);
+	font-weight: var(--hc-weight-regular);
+	font-size: clamp(30px, 3.6vw, 44px);
+	line-height: 1.1;
+	margin: 0;
+}
+.int-h3 {
+	font-family: var(--font-display);
+	font-weight: var(--hc-weight-regular);
+	font-size: clamp(20px, 2.2vw, 26px);
+	margin: 0 0 10px;
+}
+.int-copy-label {
+	font-size: 17px;
+	font-weight: var(--hc-weight-semibold);
+	margin: 16px 0 12px;
+}
+.int-urlpill {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	width: 100%;
+	font-family: var(--font);
+	font-size: var(--hc-text-sm);
+	text-align: left;
+	padding: 14px 20px;
+	background: var(--blue-tint);
+	color: var(--blue-ink);
+	border: 1.5px solid color-mix(in srgb, var(--hc-blue) 35%, transparent);
+	border-radius: var(--radius-pill);
+	cursor: pointer;
+	transition:
+		box-shadow var(--hc-duration-fast) var(--hc-ease-out),
+		transform var(--hc-duration-fast) var(--hc-ease-out);
+}
+.int-urlpill:hover {
+	box-shadow: var(--shadow-card);
+	transform: translateY(-1px);
+}
+.int-urlpill:active {
+	transform: translateY(0);
+}
+.int-urlpill code {
+	font-family: var(--hc-font-mono, ui-monospace, monospace);
+	font-size: 15px;
+	word-break: break-all;
+}
+.int-copy-hint {
+	flex: none;
+	font-weight: var(--hc-weight-bold);
+	font-size: 13px;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+.int-snippet {
+	border-radius: var(--radius-small);
+	background: var(--surface);
+	color: var(--ink);
+	border: var(--border);
+	margin-top: 8px;
+}
+.int-notes {
+	margin: 12px 0 0;
+	padding-left: 22px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	font-size: 15px;
+}
+.int-notes code {
+	font-family: var(--hc-font-mono, ui-monospace, monospace);
+	font-size: 13.5px;
+	background: color-mix(in srgb, var(--ink) 7%, transparent);
+	border-radius: 5px;
+	padding: 1px 6px;
+}
+/* instructions left, copyables right */
+.int-embedcols {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+	gap: clamp(20px, 4vw, 48px);
+	align-items: start;
+	margin-top: 18px;
+}
+.int-iframe-title {
+	font-weight: var(--hc-weight-bold);
+	font-size: 15px;
+	margin: 18px 0 2px;
+}
+@media (max-width: 860px) {
+	.int-embedcols {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* ─── /embed — chrome-free page for iframes ─────────────────────────── */
+.embed {
+	max-width: 1150px;
+	margin: 0 auto;
+	padding: 14px;
+}
+/* embed layout: next steps on the left, compact checklist on the right
+   (fails first, then smaller passes), project card underneath */
+.embedgrid {
+	display: grid;
+	grid-template-columns: minmax(300px, 380px) 1fr;
+	gap: 24px;
+	align-items: start;
+}
+.embedgrid .nextsteps {
+	position: static;
+}
+.embedgrid .sectionhead {
+	font-size: 19px;
+}
+/* compact flag rows: no detail line or shadow, tighter padding */
+.flag.compact {
+	padding: 9px 14px;
+	box-shadow: none;
+}
+.flag.compact .body .fix {
+	margin-top: 5px;
+	padding: 5px 10px;
+	font-size: 13.5px;
+}
+.embed-passhead {
+	color: var(--ink-soft);
+}
+.embed-passlist .flag {
+	background: transparent;
+	border-color: var(--line);
+	padding: 6px 14px;
+}
+.embed-passlist .flag .body .t {
+	font-weight: var(--hc-weight-regular);
+	font-size: 14px;
+}
+.embed-passlist .flag .chip {
+	margin-top: 1px;
+}
+@media (max-width: 860px) {
+	.embedgrid {
+		grid-template-columns: 1fr;
+	}
+}
+.embed-loading {
+	display: grid;
+	justify-items: center;
+	text-align: center;
+	padding: 34px 22px;
+	margin-top: 6px;
+}
+.embed-loading .inspectstage {
+	width: 100%;
+	margin: 0 0 8px;
+}
+.embed-loading .progress {
+	width: 100%;
+	max-width: 560px;
+}
+.embed-outlink {
+	text-align: center;
+	font-size: 13px;
+	margin: 14px 0 0;
+	color: var(--ink-soft);
 }
 
 /* developer terminal */

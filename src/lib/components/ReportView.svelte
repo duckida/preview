@@ -6,8 +6,16 @@
 		report,
 		searchParams,
 		onRecheck,
-		debugLines = []
-	}: { report: Report; searchParams: string; onRecheck: () => void; debugLines?: string[] } = $props();
+		debugLines = [],
+		embed = false
+	}: {
+		report: Report;
+		searchParams: string;
+		onRecheck: () => void;
+		debugLines?: string[];
+		/** iframe mode: no "edit details" link, next-steps card stacked on top */
+		embed?: boolean;
+	} = $props();
 
 	const GROUP_ORDER: CheckGroup[] = ['repo', 'readme', 'demo', 'hardware', 'software', 'hackatime', 'ysws'];
 
@@ -56,6 +64,10 @@
 		].filter((c) => !!c.fix)
 	);
 
+	// embed mode: fails and passes are split out of the grouped list
+	let embedFails = $derived(report.checks.filter((c) => c.severity === 'fail'));
+	let embedPasses = $derived(report.checks.filter((c) => c.severity === 'pass'));
+
 	async function recheck() {
 		rechecking = true;
 		try {
@@ -71,7 +83,9 @@
 		{#each metaBits as bit, i (i)}{#if i > 0}<span style="margin:0 6px">·</span>{/if}{bit}{/each}
 	</p>
 	<div style="display:flex;gap:10px">
-		<hc-button variant="secondary" size="sm" href="/?{searchParams}">{R.editInputs}</hc-button>
+		{#if !embed}
+			<hc-button variant="secondary" size="sm" href="/?{searchParams}">{R.editInputs}</hc-button>
+		{/if}
 		<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
 		<hc-button
 			variant="secondary"
@@ -96,89 +110,50 @@
 	</div>
 </div>
 
-<div class="report3" style="margin-top:18px">
-	<aside class="rail">
-		<div class="projectcard">
-			{#if report.screenshotDataUrl}
-				<img src={report.screenshotDataUrl} alt={report.projectName} />
-			{:else}
-				<div class="noimg">no image found in the repo yet —<br />add a screenshot or photo!</div>
+{#snippet flagRow(c: CheckResult, compact: boolean = false)}
+	<div class={['flag', c.severity, compact && 'compact']}>
+		<span class="chip">{R.severityLabels[c.severity]}</span>
+		<div class="body">
+			<div class="t">{c.title}</div>
+			{#if !compact && c.detail}<div class="d">{c.detail}</div>{/if}
+			{#if c.fix}
+				<div class="fix">
+					→ {c.fix}
+					{#if c.fixItems?.length}
+						<ul class="fixlist">
+							{#each c.fixItems as item (item)}
+								<li>{item}</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
 			{/if}
-			<h2>{report.projectName}</h2>
-			<p class="hours" style="margin:6px 0 0">
-				{#if report.stats.hoursLogged}
-					<strong>{report.stats.hoursLogged}</strong> logged ({R.hoursSourceHackatime})
-				{:else}
-					hours: link hackatime to show
-				{/if}
-			</p>
 		</div>
+	</div>
+{/snippet}
 
-		{#if canShip && report.meta.ysws}
-			<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-			<hc-button
-				style="margin-top:16px;width:100%"
-				role="button"
-				tabindex="-1"
-				arrow
-				onclick={() => (showShipNote = !showShipNote)}
-			>
-				{R.shipButton(report.meta.ysws.name)}
-			</hc-button>
-			{#if showShipNote}
-				<p class="notice" style="margin-top:10px">{R.shipPlaceholder}</p>
-			{/if}
-		{/if}
-	</aside>
-
-	<section>
-		<div class="stats">
-			<div class="stat">
-				<div class="k">{R.stats.commits}</div>
-				<div class="v">{report.stats.commitsDisplay}</div>
-			</div>
-			<div class="stat">
-				<div class="k">{R.stats.files}</div>
-				<div class="v">{report.stats.files}</div>
-			</div>
-			<div class="stat">
-				<div class="k">{R.stats.hours}</div>
-				<div class="v">{report.stats.hoursLogged ?? '—'}</div>
-			</div>
-			<div class="stat">
-				<div class="k">{R.stats.checksPassed}</div>
-				<div class="v">{report.stats.checksPassed}</div>
-			</div>
+{#snippet statsRow()}
+	<div class="stats">
+		<div class="stat">
+			<div class="k">{R.stats.commits}</div>
+			<div class="v">{report.stats.commitsDisplay}</div>
 		</div>
+		<div class="stat">
+			<div class="k">{R.stats.files}</div>
+			<div class="v">{report.stats.files}</div>
+		</div>
+		<div class="stat">
+			<div class="k">{R.stats.hours}</div>
+			<div class="v">{report.stats.hoursLogged ?? '—'}</div>
+		</div>
+		<div class="stat">
+			<div class="k">{R.stats.checksPassed}</div>
+			<div class="v">{report.stats.checksPassed}</div>
+		</div>
+	</div>
+{/snippet}
 
-		{#each grouped as section (section.group)}
-			<h2 class="sectionhead">{R.sections[section.group] ?? section.group}</h2>
-			<div class="flaglist">
-				{#each section.items as c (c.id)}
-					<div class="flag {c.severity}">
-						<span class="chip">{R.severityLabels[c.severity]}</span>
-						<div class="body">
-							<div class="t">{c.title}</div>
-							{#if c.detail}<div class="d">{c.detail}</div>{/if}
-							{#if c.fix}
-								<div class="fix">
-									→ {c.fix}
-									{#if c.fixItems?.length}
-										<ul class="fixlist">
-											{#each c.fixItems as item (item)}
-												<li>{item}</li>
-											{/each}
-										</ul>
-									{/if}
-								</div>
-							{/if}
-						</div>
-					</div>
-				{/each}
-			</div>
-		{/each}
-	</section>
-
+{#snippet nextStepsCard()}
 	<aside class="rail nextsteps card wobble2">
 		<h2 class="sectionhead" style="margin-top:0">{R.nextSteps}</h2>
 		<ol class="steps">
@@ -209,7 +184,85 @@
 				</li>
 			</ol>
 	</aside>
-</div>
+{/snippet}
+
+{#if embed}
+	<!-- embed layout: next steps on the left, compact fails on the right
+	     with smaller passes underneath; stats + project card at the bottom -->
+	<div class="embedgrid" style="margin-top:18px">
+		{@render nextStepsCard()}
+
+		<section>
+			{#if embedFails.length > 0}
+				<h2 class="sectionhead" style="margin-top:0">{R.embedFixesTitle}</h2>
+				<div class="flaglist">
+					{#each embedFails as c (c.id)}
+						{@render flagRow(c, true)}
+					{/each}
+				</div>
+			{/if}
+			{#if embedPasses.length > 0}
+				<h2 class="sectionhead embed-passhead">{R.embedPassesTitle}</h2>
+				<div class="flaglist embed-passlist">
+					{#each embedPasses as c (c.id)}
+						{@render flagRow(c, true)}
+					{/each}
+				</div>
+			{/if}
+		</section>
+	</div>
+{:else}
+	<div class="report3" style="margin-top:18px">
+		<aside class="rail">
+			<div class="projectcard">
+				{#if report.screenshotDataUrl}
+					<img src={report.screenshotDataUrl} alt={report.projectName} />
+				{:else}
+					<div class="noimg">no image found in the repo yet —<br />add a screenshot or photo!</div>
+				{/if}
+				<h2>{report.projectName}</h2>
+				<p class="hours" style="margin:6px 0 0">
+					{#if report.stats.hoursLogged}
+						<strong>{report.stats.hoursLogged}</strong> logged ({R.hoursSourceHackatime})
+					{:else}
+						hours: link hackatime to show
+					{/if}
+				</p>
+			</div>
+
+			{#if canShip && report.meta.ysws}
+				<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+				<hc-button
+					style="margin-top:16px;width:100%"
+					role="button"
+					tabindex="-1"
+					arrow
+					onclick={() => (showShipNote = !showShipNote)}
+				>
+					{R.shipButton(report.meta.ysws.name)}
+				</hc-button>
+				{#if showShipNote}
+					<p class="notice" style="margin-top:10px">{R.shipPlaceholder}</p>
+				{/if}
+			{/if}
+		</aside>
+
+		<section>
+			{@render statsRow()}
+
+			{#each grouped as section (section.group)}
+				<h2 class="sectionhead">{R.sections[section.group] ?? section.group}</h2>
+				<div class="flaglist">
+					{#each section.items as c (c.id)}
+						{@render flagRow(c)}
+					{/each}
+				</div>
+			{/each}
+		</section>
+
+		{@render nextStepsCard()}
+	</div>
+{/if}
 
 {#if debugLines.length > 0}
 	<details class="devterm" style="margin-top:28px">

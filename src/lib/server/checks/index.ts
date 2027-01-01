@@ -17,6 +17,7 @@ import { isRepoUrl } from '../git/parseUrl';
 import type { ParsedRepoUrl } from '../git/parseUrl';
 import { jevSubtype, SUBTYPE_LABELS, type SubtypeId } from '../ai/jev';
 import { judgeReadme } from '../ai/readmeJudge';
+import { readmeHasRealImage } from '../readmeImage';
 import { inferManifest } from '../ai/manifest';
 import { env } from '$env/dynamic/private';
 
@@ -370,6 +371,14 @@ export async function runChecks(input: CheckInput): Promise<CheckResult[]> {
 			detailedRow.fixItems = missingAll;
 		}
 		out.push(detailedRow);
+
+		// its own row because reviewers bounce on image-less READMEs specifically:
+		// an *embedded* project image — badges, shields, logos and workflow
+		// status svgs deliberately don't count (shared with the report-card picker
+		// in readmeImage.ts)
+		out.push(
+			result('readme_has_image', 'readme', readmeHasRealImage(readme.text) ? 'pass' : 'fail')
+		);
 	}
 
 	/* demo / playable link */

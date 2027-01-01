@@ -20,9 +20,11 @@
 	// header/footer — its footer lives inside the wash panel), so it skips
 	// the width-constraining .container wrapper that other pages use
 	const fullBleed = $derived(page.url.pathname === '/');
+	// /embed renders inside other sites' iframes — no nav, no footer, no container
+	const bare = $derived(page.url.pathname === '/embed');
 </script>
 
-{#if fullBleed}
+{#if fullBleed || bare}
 	{@render children()}
 {:else}
 	<div class="container">
@@ -30,6 +32,7 @@
 			<a class="brand" href="/">{app.name}</a>
 			<nav>
 				<a href="/">{nav.newCheck}</a>
+				<a href="/integrate">{nav.integrate}</a>
 				<hc-theme-toggle variant="icon"></hc-theme-toggle>
 			</nav>
 		</header>

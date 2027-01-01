@@ -12,7 +12,8 @@ export const app = {
 } as const;
 
 export const nav = {
-	newCheck: 'new check'
+	newCheck: 'new check',
+	integrate: 'integrate'
 } as const;
 
 export const footer = {
@@ -45,7 +46,58 @@ export const home = {
 	hackatimeProjectsNone: 'no hackatime projects found on your account yet',
 	hackatimeSelected: (n: number) => (n === 1 ? '1 project selected' : `${n} projects selected`),
 	hackatimeOptional: 'optional — link hackatime to check your logged hours:',
-	submit: 'GO!'
+	submit: 'GO!',
+	integratePrompt: 'Running a YSWS program?',
+	integrateLink: 'Integrate preview',
+	integrateSuffix: ' into your platform!'
+} as const;
+
+/* ─── /integrate — for YSWS organizers embedding the checklist ─── */
+export const integrate = {
+	titleLead: 'integrate preview into',
+	titleAccent: 'your programs',
+	tag: 'give participants the checklist a first-pass reviewer would give them — right inside your own submission flow.',
+	steps: [
+		{ title: 'your YSWS submission flow', d: 'participants fill in their repo & demo links as usual' },
+		{ title: 'embed preview’s checklist (or use the API)', d: 'drop in the iframe — the checklist runs live for each project' },
+		{ title: 'better participant & reviewer experience!', d: 'fewer fix-request round trips on both sides' }
+	],
+	ctaEmbed: 'embed into my flow',
+	ctaApi: 'integrate using the api',
+	embedTitle: 'embed into your flow',
+	apiTitle: 'integrate using the api',
+	apiBadge: 'coming soon',
+	apiBody: 'a JSON api for running the same checks from your own backend is on the way.',
+	apiContactBefore: 'want it sooner, or have program rules/guidelines to build in? message',
+	apiContactOr: 'or ask in',
+	copyUrlLabel: 'click to copy your embed url.',
+	copyUrlCopied: 'copied!',
+	embedUrlPlaceholder: 'https://preview.dino.icu/embed?repo=REPO_URL&demo=DEMO_URL&type=TYPE',
+	notes: [
+		'Fill in REPO_URL with their Git repo',
+		'Fill in DEMO_URL with their demo link',
+		'Fill in TYPE with `hardware` or `software`'
+	],
+	customNote: {
+		before: 'Want custom UI or program rules/guidelines? Message',
+		user: '@nirvaannn',
+		userUrl: 'https://hackclub.slack.com/team/U0AF7QR9J77',
+		or: 'or ask in',
+		channel: '#preview',
+		channelUrl: 'https://app.slack.com/client/E09V59WQY1E/C0D020MQJ1Z'
+	},
+	iframeTitle: 'iframe snippet',
+	iframeNote: 'or use an iframe directly:',
+	exampleLabel: 'a live example — it runs the real checklist:',
+	exampleUrl:
+		'/embed?repo=https://github.com/duckida/hcai-chat&demo=https://ai.nirvaan.hackclub.app/&type=software',
+	platformShotAlt: 'example of a YSWS submission platform'
+} as const;
+
+/* ─── /embed — the iframe-friendly checklist page ─── */
+export const embed = {
+	missingRepo: 'missing a repo url — this page is meant to be embedded with ?repo=…&demo=…&type=…',
+	openFull: 'open the full report ↗'
 } as const;
 
 export const report = {
@@ -90,6 +142,9 @@ export const report = {
 		hours: 'hours logged',
 		checksPassed: 'checks passed'
 	},
+	/** section titles in the compact embed layout */
+	embedFixesTitle: 'to fix',
+	embedPassesTitle: 'passing',
 	severityLabels: {
 		pass: 'pass',
 		warn: 'improve',
@@ -178,6 +233,12 @@ export const checks = {
 		d: 'this should include what it is, how it works, setup/build instructions & images!',
 		step: 'Fill in the missing README details',
 		fix: 'add to the readme what the project is, features, how it works, how to run/build/play it, plus images!'
+	},
+	readme_has_image: {
+		t: 'README has an image',
+		d: 'a screenshot or photo of the actual project (badges & logos don’t count)',
+		step: 'Add a screenshot / photo to the README',
+		fix: 'embed a screenshot or photo of the project in the README (e.g. ![screenshot](screenshot.png)) — a wall of text won’t show reviewers what you built'
 	},
 	demo_provided: {
 		t: 'playable / demo link provided',

@@ -9,6 +9,7 @@ import { x as untar } from 'tar';
 import type { RepoFile, RepoSnapshot } from '$lib/types';
 import type { ParsedRepoUrl } from './parseUrl';
 import { planRepoFetch, type RepoCandidate } from './planFetch';
+import { readmeImageRefs } from '../readmeImage';
 
 const MAX_TARBALL_BYTES = 40 * 1024 * 1024; // 40 MB compressed
 const MAX_EXTRACT_BYTES = 120 * 1024 * 1024; // 120 MB uncompressed
@@ -36,12 +37,14 @@ const TEXT_NAME_PATTERNS = [
 	/faq\.md$/i
 ];
 
-const IMAGE_EXT = /\.(png|jpe?g|webp)$/i;
+const IMAGE_EXT = /\.(png|jpe?g|webp|gif)$/i;
+const LOGO_PATH = /(^|\/)(logo|icon|favicon|badge)[\w.\-]*\.(png|jpe?g|webp|gif|svg)$/i;
 const IMAGE_MIME: Record<string, string> = {
 	png: 'image/png',
 	jpg: 'image/jpeg',
 	jpeg: 'image/jpeg',
-	webp: 'image/webp'
+	webp: 'image/webp',
+	gif: 'image/gif'
 };
 
 const MIME_BY_EXT = IMAGE_MIME;
@@ -162,31 +165,20 @@ async function extractSnapshot(
 			files.find((f) => /^readme(\.\w+)?$/i.test(f.path) && f.text) ??
 			null;
 
-		// pick a screenshot-ish image for the report card
-		const imgCandidates = files
-			.filter((f) => IMAGE_EXT.test(f.path) && f.size > 0 && f.size <= IMAGE_KEEP_MAX)
-			.map((f) => ({ path: f.path, score: imageScore(f.path) }))
-			.sort((a, b) => b.score - a.score);
-		const image = imgCandidates[0] ?? null;
-
+		// report-card image: the README's first *embedded* project image wins
+		// (same "real image" definition as the readme_has_image check — no
+		// badges/shields/logos), so the card always mirrors the checklist row.
 		let screenshotDataUrl: string | null = null;
-		if (image) {
-			try {
-				const buf = await readFile(join(root, image.path));
-				const ext = (image.path.split('.').pop() ?? 'png').toLowerCase();
-				screenshotDataUrl = `data:${MIME_BY_EXT[ext] ?? 'image/png'};base64,${buf.toString('base64')}`;
-			} catch {
-				/* ignore */
-			}
-		}
-
-		// no image file in the repo? fall back to the README's first embedded image
-		// (markdown or raw <img> — e.g. github user-attachments uploads)
-		if (!screenshotDataUrl) {
-			const url = readmeImageUrl(readmeFile?.text ?? null);
-			if (url) {
+		const readmeRefs = readmeFile?.text ? readmeImageRefs(readmeFile.text) : [];
+		const readmeDir = readmeFile?.path.includes('/')
+			? readmeFile.path.split('/').slice(0, -1).join('/') + '/'
+			: '';
+		for (const ref of readmeRefs) {
+			if (screenshotDataUrl) break;
+			if (/^https?:\/\//i.test(ref)) {
+				// remote image (github user-attachments, cdn, …) — fetch it
 				try {
-					const res = await fetch(url, {
+					const res = await fetch(ref, {
 						headers: { 'user-agent': 'preview.hackclub.tools (screenshot fetch)' },
 						redirect: 'follow',
 						signal: AbortSignal.timeout(8000)
@@ -196,11 +188,54 @@ async function extractSnapshot(
 						const buf = Buffer.from(await res.arrayBuffer());
 						if (buf.byteLength > 0 && buf.byteLength <= IMAGE_KEEP_MAX) {
 							screenshotDataUrl = `data:${mime};base64,${buf.toString('base64')}`;
-							onLog?.(`report card image ← ${url}`);
+							onLog?.(`report card image ← ${ref}`);
 						}
 					}
 				} catch {
-					/* remote image unreachable — fine, card shows the no-image hint */
+					/* remote image unreachable */
+				}
+			} else if (!ref.startsWith('data:')) {
+				// repo-relative path — resolve it against the extracted tarball.
+				// url-decode first (README authors link "my screenshot.png" as %20)
+				let rel = ref;
+				try {
+					rel = decodeURIComponent(ref);
+				} catch {
+					/* malformed % — try as-is */
+				}
+				rel = rel.replace(/^\.?\//, '');
+				const repoPath = (readmeDir + rel).replace(/^\.\//, '');
+				const f = files.find((x) => x.path === repoPath);
+				if (f && IMAGE_EXT.test(f.path) && f.size > 0 && f.size <= IMAGE_KEEP_MAX) {
+					try {
+						const buf = await readFile(join(root, f.path));
+						const ext = (f.path.split('.').pop() ?? 'png').toLowerCase();
+						screenshotDataUrl = `data:${MIME_BY_EXT[ext] ?? 'image/png'};base64,${buf.toString('base64')}`;
+						onLog?.(`report card image ← ${f.path} (readme-embedded)`);
+					} catch {
+						/* unreadable */
+					}
+				}
+			}
+		}
+
+		// fallback: any screenshot-ish image file in the repo (logos excluded,
+		// same spirit as the check)
+		if (!screenshotDataUrl) {
+			const imgCandidates = files
+				.filter(
+					(f) => IMAGE_EXT.test(f.path) && f.size > 0 && f.size <= IMAGE_KEEP_MAX && !LOGO_PATH.test(f.path)
+				)
+				.map((f) => ({ path: f.path, score: imageScore(f.path) }))
+				.sort((a, b) => b.score - a.score);
+			const image = imgCandidates[0] ?? null;
+			if (image) {
+				try {
+					const buf = await readFile(join(root, image.path));
+					const ext = (image.path.split('.').pop() ?? 'png').toLowerCase();
+					screenshotDataUrl = `data:${MIME_BY_EXT[ext] ?? 'image/png'};base64,${buf.toString('base64')}`;
+				} catch {
+					/* ignore */
 				}
 			}
 		}
@@ -269,16 +304,4 @@ function imageScore(path: string): number {
 	if (/^(img|images|docs|assets|media|pictures)\//.test(p)) score += 3;
 	if (/readme/.test(p)) score += 1;
 	return score;
-}
-
-/** first remote image URL embedded in the README — markdown ![](...) or raw <img src="...">; badge/shield URLs skipped */
-function readmeImageUrl(readmeText: string | null): string | null {
-	if (!readmeText) return null;
-	const md = /!\[[^\]]*\]\((?!https?:\/\/[^)]*badge)([^)\s]+)(?:\s+"[^"]*")?\)/.exec(readmeText);
-	if (md?.[1] && /^https?:\/\//i.test(md[1])) return md[1];
-	const html = /<img\b[^>]*\bsrc\s*=\s*["'](?!https?:\/\/[^"']*(?:badge|shields\.io))([^"']+)["']/i.exec(
-		readmeText
-	);
-	if (html?.[1] && /^https?:\/\//i.test(html[1])) return html[1];
-	return null;
 }

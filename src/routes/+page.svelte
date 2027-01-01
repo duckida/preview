@@ -68,6 +68,11 @@
 				</ol>
 			</div>
 
+			<p class="home-integrate">
+				{home.integratePrompt}
+				<a href="/integrate">{home.integrateLink}</a>{home.integrateSuffix}
+			</p>
+
 			<footer class="footer">
 				<p class="footer-tagline">{footer.tagline}</p>
 				<p class="footer-credit">
