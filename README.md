@@ -53,7 +53,8 @@ set `HACKATIME_CLIENT_ID` / `HACKATIME_CLIENT_SECRET` (and optionally `GITHUB_TO
 
 ```
 repo url ──▶ parseUrl ──▶ planFetch (per-host: default branch, commit count, tarball url)
-                     └──▶ fetchSnapshot (download tarball ≤ 40MB, extract, keep review-relevant files)
+                     └──▶ fetchSnapshot (download tarball ≤ 100MB, extract, keep review-relevant files;
+                                     github repos over the limit fall back to the git trees api + per-file fetches)
                      └──▶ runChecks (snapshot + type + ysws + hackatime hours)
                      └──▶ report page (sveltekit ssr)
 ```

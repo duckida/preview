@@ -8,17 +8,24 @@ import { join, relative } from 'node:path';
 import { x as untar } from 'tar';
 import type { RepoFile, RepoSnapshot } from '$lib/types';
 import type { ParsedRepoUrl } from './parseUrl';
-import { planRepoFetch, type RepoCandidate } from './planFetch';
+import { planRepoFetch, apiHeaders, type RepoCandidate } from './planFetch';
 import { readmeImageRefs } from '../readmeImage';
 
-const MAX_TARBALL_BYTES = 40 * 1024 * 1024; // 40 MB compressed
-const MAX_EXTRACT_BYTES = 120 * 1024 * 1024; // 120 MB uncompressed
+const MAX_TARBALL_BYTES = 100 * 1024 * 1024; // 100 MB compressed
+const MAX_EXTRACT_BYTES = 300 * 1024 * 1024; // 300 MB uncompressed
 const MAX_FILES = 20_000;
 // a large repo tarball can take well over 15s to stream through on a busy
 // serverless egress link — the timeout covers the whole body download too
-const TARBALL_TIMEOUT_MS = 60_000;
+const TARBALL_TIMEOUT_MS = 90_000;
 const TEXT_KEEP_MAX = 256 * 1024; // per-file cap for text retention
 const IMAGE_KEEP_MAX = 400 * 1024; // per-image cap for the report card
+
+// tree fallback (github only): the tarball path is skipped entirely when a
+// repo is too big, and only review-relevant files are fetched individually
+const MAX_TEXT_FETCH = 200; // at most this many small text files via raw.githubusercontent
+const RAW_FETCH_TIMEOUT_MS = 10_000;
+const RAW_CONCURRENCY = 8;
+const TREE_SKIP_PREFIX = /(^|\/)(node_modules|\.git|vendor|\.venv|venv|dist|build)(\/|$)/;
 
 const TEXT_NAME_PATTERNS = [
 	/^readme(\.\w+)?$/i,
@@ -49,6 +56,30 @@ const IMAGE_MIME: Record<string, string> = {
 
 const MIME_BY_EXT = IMAGE_MIME;
 
+/** true when the repo was too big for the tarball path (limits, not a network error) */
+function isTooBig(err: unknown): boolean {
+	const m = (err as Error)?.message;
+	return m === 'tarball-too-big' || m === 'repo-too-big';
+}
+
+/**
+ * human-readable message for a fetch failure; null when the error isn't one
+ * of ours (the raw message is shown then).
+ */
+export function friendlyFetchError(err: unknown): string | null {
+	switch ((err as Error)?.message) {
+		case 'tarball-too-big':
+		case 'repo-too-big':
+			return 'This repository is too large to check (over 100 MB compressed). Move big files such as zips, videos, renders, 3D models or build output into GitHub Releases or Git LFS, then try again.';
+		case 'tarball-http-404':
+			return 'Could not find a downloadable archive for this repository. Check that the URL is correct and the repository is public.';
+		case 'no-candidates':
+			return 'Could not work out which branch to download for this repository.';
+		default:
+			return null;
+	}
+}
+
 export async function fetchRepoSnapshot(
 	parsed: ParsedRepoUrl,
 	onLog?: (line: string) => void
@@ -67,11 +98,119 @@ export async function fetchRepoSnapshot(
 		} catch (err) {
 			firstErr ??= err;
 			onLog?.(`${candidate.branch}: ${(err as Error)?.message ?? err}`);
+			// too big for the tarball path — on github we can list the tree and
+			// pull only the review-relevant files instead of everything
+			if (isTooBig(err) && isGithub(parsed)) {
+				try {
+					return await snapshotViaTree(parsed, candidate, commitCount, commitCountIsFloor, onLog);
+				} catch (treeErr) {
+					onLog?.(`tree fallback: ${(treeErr as Error)?.message ?? treeErr}`);
+					// the size error explains the situation better than a fallback hiccup
+					continue;
+				}
+			}
 		}
 	}
 	// surface the preferred branch's real error (e.g. a timeout) instead of
 	// letting a later fallback branch's 404 overwrite it
 	throw firstErr ?? new Error('fetch-failed');
+}
+
+function isGithub(p: ParsedRepoUrl): boolean {
+	return p.host === 'github.com' || p.host === 'www.github.com';
+}
+
+/** true for a file whose text we keep for the checks (small + review-relevant) */
+function keepText(f: RepoFile): boolean {
+	const base = f.path.split('/').pop() ?? f.path;
+	return (
+		f.size <= TEXT_KEEP_MAX &&
+		(TEXT_NAME_PATTERNS.some((rx) => rx.test(base)) || TEXT_NAME_PATTERNS.some((rx) => rx.test(f.path)))
+	);
+}
+
+/**
+ * github-only fallback for repos over the size limits: the git trees api
+ * gives every path + size (all the checks need for most files), then only the
+ * small review-relevant text files and a report-card image are fetched from
+ * raw.githubusercontent.
+ */
+async function snapshotViaTree(
+	parsed: ParsedRepoUrl,
+	candidate: RepoCandidate,
+	commitCount: number | null,
+	commitCountIsFloor: boolean | undefined,
+	onLog?: (line: string) => void
+): Promise<RepoSnapshot> {
+	onLog?.(`${candidate.branch}: too big for a tarball, listing the file tree instead…`);
+	const res = await fetch(
+		`https://api.github.com/repos/${parsed.owner}/${parsed.repo}/git/trees/${encodeURIComponent(candidate.branch)}?recursive=1`,
+		{ headers: apiHeaders(), signal: AbortSignal.timeout(15_000) }
+	);
+	if (!res.ok) throw new Error(`tree-http-${res.status}`);
+	const tree = await res.json();
+	if (!Array.isArray(tree?.tree)) throw new Error('tree-empty');
+
+	const files: RepoFile[] = [];
+	let totalBytes = 0;
+	for (const entry of tree.tree as Array<{ path?: string; type?: string; size?: number }>) {
+		if (files.length >= MAX_FILES) break;
+		if (entry.type !== 'blob' || typeof entry.path !== 'string') continue;
+		const size = typeof entry.size === 'number' ? entry.size : 0;
+		files.push({ path: entry.path, size });
+		totalBytes += size;
+	}
+	if (tree.truncated === true) onLog?.('tree fallback: github truncated the listing — very large repos may be partially checked');
+	onLog?.(`scanned ${files.length} files (${(totalBytes / 1_000_000).toFixed(1)} MB, not downloaded)`);
+
+	const rawBase = `https://raw.githubusercontent.com/${parsed.owner}/${parsed.repo}/${candidate.branch
+		.split('/')
+		.map(encodeURIComponent)
+		.join('/')}/`;
+	const fetchOne = async (path: string): Promise<Buffer | null> => {
+		try {
+			const r = await fetch(rawBase + path.split('/').map(encodeURIComponent).join('/'), {
+				headers: { 'user-agent': 'preview.hackclub.tools (sveltekit)' },
+				signal: AbortSignal.timeout(RAW_FETCH_TIMEOUT_MS)
+			});
+			if (!r.ok) return null;
+			return Buffer.from(await r.arrayBuffer());
+		} catch {
+			return null;
+		}
+	};
+
+	// text for review-relevant files (dependency folders are never relevant)
+	const wanted = files.filter((f) => keepText(f) && !TREE_SKIP_PREFIX.test(f.path)).slice(0, MAX_TEXT_FETCH);
+	onLog?.(`fetching ${wanted.length} small text files…`);
+	await mapLimit(wanted, RAW_CONCURRENCY, async (f) => {
+		const buf = await fetchOne(f.path);
+		if (buf && buf.byteLength <= TEXT_KEEP_MAX) f.text = buf.toString('utf8');
+	});
+
+	const snapshot = await assembleSnapshot(
+		parsed,
+		candidate.branch,
+		commitCount,
+		commitCountIsFloor,
+		files,
+		totalBytes,
+		(path) => fetchOne(path).then((b) => {
+			if (!b) throw new Error('raw-fetch-failed');
+			return b;
+		}),
+		onLog
+	);
+	onLog?.('tree fallback done');
+	return snapshot;
+}
+
+async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
+	let next = 0;
+	const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+		while (next < items.length) await fn(items[next++]);
+	});
+	await Promise.all(workers);
 }
 
 async function downloadAndSnapshot(
@@ -136,7 +275,7 @@ async function extractSnapshot(
 		const files: RepoFile[] = [];
 		let totalBytes = 0;
 
-		await walk(root, root, files, (abs) => {
+		await walk(root, root, files, () => {
 			/* size accounting happens in walk */
 		});
 		onLog?.(`scanned ${files.length} files`);
@@ -144,15 +283,43 @@ async function extractSnapshot(
 		for (const f of files) totalBytes += f.size;
 		if (totalBytes > MAX_EXTRACT_BYTES) throw new Error('repo-too-big');
 
+		return await assembleSnapshot(
+			parsed,
+			branch,
+			commitCount,
+			commitCountIsFloor,
+			files,
+			totalBytes,
+			(path) => readFile(join(root, path)),
+			onLog
+		);
+	} finally {
+		await rm(dir, { recursive: true, force: true }).catch(() => {});
+	}
+}
+
+/**
+ * everything after the file list exists: attach text for review-relevant
+ * files, pick the report-card image, shape the snapshot. `readBytes` is the
+ * local-extracted tarball or a per-file remote fetch — it may throw, which
+ * just skips that file.
+ */
+async function assembleSnapshot(
+	parsed: ParsedRepoUrl,
+	branch: string,
+	commitCount: number | null,
+	commitCountIsFloor: boolean | undefined,
+	files: RepoFile[],
+	totalBytes: number,
+	readBytes: (path: string) => Promise<Buffer>,
+	onLog?: (line: string) => void
+): Promise<RepoSnapshot> {
+	{
 		// attach text for relevant files
 		for (const f of files) {
-			const base = f.path.split('/').pop() ?? f.path;
-			const keep =
-				f.size <= TEXT_KEEP_MAX &&
-				(TEXT_NAME_PATTERNS.some((rx) => rx.test(base)) || TEXT_NAME_PATTERNS.some((rx) => rx.test(f.path)));
-			if (keep) {
+			if (keepText(f)) {
 				try {
-					f.text = await readFile(join(root, f.path), 'utf8');
+					f.text = await readBytes(f.path).then((b) => b.toString('utf8'));
 				} catch {
 					/* binary-looking, skip */
 				}
@@ -208,7 +375,7 @@ async function extractSnapshot(
 				const f = files.find((x) => x.path === repoPath);
 				if (f && IMAGE_EXT.test(f.path) && f.size > 0 && f.size <= IMAGE_KEEP_MAX) {
 					try {
-						const buf = await readFile(join(root, f.path));
+						const buf = await readBytes(f.path);
 						const ext = (f.path.split('.').pop() ?? 'png').toLowerCase();
 						screenshotDataUrl = `data:${MIME_BY_EXT[ext] ?? 'image/png'};base64,${buf.toString('base64')}`;
 						onLog?.(`report card image ← ${f.path} (readme-embedded)`);
@@ -231,7 +398,7 @@ async function extractSnapshot(
 			const image = imgCandidates[0] ?? null;
 			if (image) {
 				try {
-					const buf = await readFile(join(root, image.path));
+					const buf = await readBytes(image.path);
 					const ext = (image.path.split('.').pop() ?? 'png').toLowerCase();
 					screenshotDataUrl = `data:${MIME_BY_EXT[ext] ?? 'image/png'};base64,${buf.toString('base64')}`;
 				} catch {
@@ -254,8 +421,6 @@ async function extractSnapshot(
 			readme: readmeFile ? { path: readmeFile.path, text: readmeFile.text! } : null,
 			screenshotDataUrl
 		};
-	} finally {
-		await rm(dir, { recursive: true, force: true }).catch(() => {});
 	}
 }
 

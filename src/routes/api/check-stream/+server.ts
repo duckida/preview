@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
 import { parseRepoUrl } from '$lib/server/git/parseUrl';
-import { fetchRepoSnapshot } from '$lib/server/git/fetchSnapshot';
+import { fetchRepoSnapshot, friendlyFetchError } from '$lib/server/git/fetchSnapshot';
 import { runChecks, buildReport, type CheckInput } from '$lib/server/checks';
 import { htProjects } from '$lib/server/hackatime';
 import { findYsws } from '$lib/data/ysws';
@@ -84,7 +84,8 @@ export const GET: RequestHandler = ({ url, locals }) => {
 				stage('wrap');
 				send({ type: 'report', report: buildReport(input, checksList) });
 			} catch (err) {
-				send({ type: 'failed', message: String((err as Error)?.message ?? err) });
+				const raw = String((err as Error)?.message ?? err);
+				send({ type: 'failed', message: friendlyFetchError(err) ?? `check failed: ${raw}` });
 			} finally {
 				controller.close();
 			}

@@ -13,7 +13,7 @@ export interface RepoCandidate {
 
 const UA = { 'user-agent': 'preview.hackclub.tools (sveltekit)' };
 
-function apiHeaders(): Record<string, string> {
+export function apiHeaders(): Record<string, string> {
 	const h: Record<string, string> = { ...UA, accept: 'application/json' };
 	if (env.GITHUB_TOKEN) h.authorization = `Bearer ${env.GITHUB_TOKEN}`;
 	return h;
